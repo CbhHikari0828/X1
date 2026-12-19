@@ -1,0 +1,49 @@
+.motion-toggle { position: absolute; right: 5%; bottom: 24px; padding: 0 13px; height: 44px; font-size: 14px; color: var(--text); border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 85%, transparent); border-radius: 32px; }
+.motion-toggle:hover { color: var(--ink); background: var(--soft); border-color: var(--sub); }
+.motion-toggle svg { stroke-width: 2; }
+.hero { overflow: clip; }
+.intro h1 span { display: inline-block; }
+
+@keyframes reveal-letter {
+  from { transform: translateY(.2em); opacity: 0; filter: blur(2px); }
+}
+@keyframes appear {
+  from { transform: translateY(10px); opacity: 0; }
+}
+@keyframes settle { from { opacity: 0; transform: translateY(50px) scale(.94); } }
+@keyframes expand { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+@keyframes dim { from { opacity: 0; } }
+@keyframes drop-arrow { 46% { transform: translateY(115%); } 47% { transform: translateY(-115%); } }
+@keyframes star-pop { 40% { transform: scale(1.45) rotate(-18deg); } }
+@keyframes scroll-away { to { opacity: 0; transform: translateY(42px) scale(.96); } }
+@keyframes turn-back { from { transform: rotate(-110deg); } }
+@keyframes drift-up { from { transform: translateY(15px); opacity: 0; } }
+
+.entering .brand { animation: appear .6s var(--ease) backwards; }
+.entering h1 span { animation: reveal-letter .65s var(--ease) calc(.07s + var(--order) * .032s) backwards; }
+.entering p { animation: appear .62s .24s var(--ease) backwards; }
+.entering .hero-actions > * { animation: appear .63s .32s var(--ease) backwards; }
+.entering + .motion-toggle { animation: dim .4s .4s backwards; }
+[data-motion=on] .directory.is-visible .card:not([data-revealed]) { animation: settle .9s var(--ease) calc(.08s + var(--order) * .105s) backwards; }
+[data-motion=on] dialog[open] { animation: expand .38s var(--ease); }
+[data-motion=on] dialog::backdrop { animation: dim .25s ease-out; }
+[data-motion=on] .links > div { animation: drift-up .38s .065s var(--ease) backwards; }
+[data-motion=on] .links > div:nth-child(2) { animation-delay: .11s; }
+[data-motion=on] .links > div:nth-child(3) { animation-delay: .155s; }
+[data-motion=on] .star[aria-pressed=true] svg { animation: star-pop .52s var(--ease); }
+@supports (animation-timeline: scroll()) {
+  [data-motion=on] .intro { animation: scroll-away linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
+}
+.hero-actions .pill { transition: transform .36s var(--ease), box-shadow .36s, background-color .25s; }
+.arrow-window { display: flex; overflow: hidden; }
+.desktop-nav > button { position: relative; }
+.desktop-nav > button::after { content: ""; position: absolute; inset: auto 0 3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .38s var(--ease); }
+@media (hover:hover) {
+  [data-motion=on] .desktop-nav > button:is(:hover, [aria-expanded=true])::after { transform: scaleX(1); transform-origin: left; }
+  [data-motion=on] .hero-actions .pill:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #10131c16; }
+  [data-motion=on] .hero-actions .pill:active { transform: scale(.96); }
+  [data-motion=on] .explore:hover svg { animation: drop-arrow .55s ease-in-out; transform: none; }
+  [data-motion=on] .hero-actions button:hover svg { animation: turn-back .53s var(--ease); }
+}
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
+@media (max-height: 500px) { .motion-toggle { bottom: 8px; } }

@@ -1,0 +1,57 @@
+/* The same short sequence greets a visitor once, then loops only on interaction. */
+[data-motion='on'] .directory.is-visible .art-fx,
+[data-motion='on'] .card:is(:hover, :focus-within, :active) .art-fx {
+  animation: var(--sequence) 1.45s cubic-bezier(.45, 0, .24, 1) var(--offset, 0s);
+}
+[data-motion='on'] .card:is(:hover, :focus-within, :active) .art-fx {
+  animation-iteration-count: infinite;
+}
+
+.art-fold { --sequence: unfold-paper; transform-origin: 50px 11px; }
+.art-line { --sequence: write-line; transform-origin: 27px center; }
+.art-tile { --sequence: lift-tile; transform-origin: 20px 39px; }
+@keyframes unfold-paper {
+  0%, 62%, 100% { transform: rotate(45deg) scaleY(1) rotate(-45deg); }
+  20% { transform: rotate(45deg) scaleY(-.82) rotate(-45deg); }
+  47% { transform: rotate(45deg) scaleY(1.1) rotate(-45deg); }
+}
+@keyframes write-line {
+  20% { transform: scaleX(.12); }
+  56%, 100% { transform: scaleX(1); }
+}
+@keyframes lift-tile {
+  27% { transform: translate(-2px, 3px) rotate(-8deg); }
+  55% { transform: translateY(-2px) rotate(3deg); }
+  76%, 100% { transform: none; }
+}
+
+.art-bar { --sequence: voice-pulse; transform-origin: center; }
+@keyframes voice-pulse {
+  15%, 58% { transform: scaleY(.45); }
+  32%, 74% { transform: scaleY(var(--peak)); }
+  48% { transform: scaleY(.78); }
+}
+
+/* Three longitudes advance by 60 degrees. At rest their silhouettes coincide. */
+.art-grid, .art-meridian { transform-origin: 30px 29px; }
+.art-grid { --sequence: tilt-globe; }
+.art-meridian.west { --sequence: westward; transform: scaleX(-1); opacity: 0; }
+.art-meridian.middle { --sequence: cross-center; transform: scaleX(-.5); }
+.art-meridian.east { --sequence: eastward; transform: scaleX(.5); }
+.art-ring { --sequence: click-ring; transform-origin: 28px 28px; }
+.art-pointer { --sequence: click-globe; transform-origin: 34px 34px; }
+@keyframes tilt-globe { 45% { transform: rotate(-16deg); } 85%, 100% { transform: none; } }
+@keyframes westward { 75%, 100% { transform: scaleX(-.5); opacity: 1; } }
+@keyframes cross-center { 75%, 100% { transform: scaleX(.5); } }
+@keyframes eastward { 75%, 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes click-globe {
+  32% { transform: translate(-6px, -6px); }
+  44% { transform: translate(-6px, -6px) scale(.78); }
+  60% { transform: translate(-5px, -5px) scale(1.06); }
+  87%, 100% { transform: none; }
+}
+@keyframes click-ring {
+  38% { transform: scale(.1); opacity: 0; }
+  46% { opacity: 1; }
+  77%, 100% { transform: scale(1.45); opacity: 0; }
+}
