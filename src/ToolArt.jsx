@@ -61,7 +61,23 @@ function GlobeArt({ uid }) {
   </>
 }
 
-const artwork = { word: DocumentArt, audio: WaveArt, web: GlobeArt }
+function AlgorithmArt({ uid }) {
+  return <>
+    <linearGradient id={uid} x1="18" y1="4" x2="42" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stopColor="#ffbd29"/><stop offset=".48" stopColor="#ff8122"/><stop offset="1" stopColor="#ff504c"/>
+    </linearGradient>
+    <path d="M16 31C16 20 32 21 32 10C32 21 48 20 48 31M8 53C8 43 16 42 16 31C16 42 24 43 24 53M40 53C40 43 48 42 48 31C48 42 56 43 56 53"
+      stroke={'url(#' + uid + ')'} strokeWidth="4.5"/>
+    <g fill={'url(#' + uid + ')'}>
+      {[[32, 10, 8], [16, 31, 7], [48, 31, 7], [8, 53, 6], [24, 53, 6], [40, 53, 6], [56, 53, 6]]
+        .map(([cx, cy, r], i) => <circle key={i} className="art-fx art-node" cx={cx} cy={cy} r={r}
+          style={{ '--offset': (8 - r) * 185 + 'ms' }}/>)}
+    </g>
+    <circle cx="32" cy="10" r="3" fill="white"/>
+  </>
+}
+
+const artwork = { word: DocumentArt, audio: WaveArt, web: GlobeArt, algorithms: AlgorithmArt }
 
 export default function ToolArt({ id }) {
   const uid = useId()

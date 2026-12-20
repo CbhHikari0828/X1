@@ -2,8 +2,8 @@ import { StrictMode, createContext, useContext, useEffect, useLayoutEffect, useR
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, ArrowUp, ChevronDown, Globe, History, LayoutGrid,
-  List, Menu, Moon, Pause, Play, Search, Star, Sun, X,
+  ArrowDown, ArrowRight, ArrowUpRight, ArrowUp, ChevronDown, Code2, Globe, History, LayoutGrid,
+  List, Menu, Moon, Search, Star, Sun, X,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import ParticleField from './ParticleField'
@@ -12,6 +12,8 @@ import ToolArt from './ToolArt'
 import ToolPanel from './ToolPanel'
 import { toolsByLocale } from './tools'
 import { strings } from './strings'
+import Algorithms, { LessonPicker } from './algorithms/Algorithms'
+import { findLessons, lessonHash, lessons } from './algorithms/registry'
 import './style.css'
 import './motion.css'
 
@@ -36,8 +38,17 @@ function usePreference(key, initial) {
 const Site = createContext(null)
 const apple = /Mac|iPhone|iPad/.test(navigator.platform)
 
-function Header({ open, switchLanguage }) {
-  const { t, tools, locale } = useContext(Site)
+function LanguageSwitch({ onSwitch }) {
+  const { t, locale, switchLanguage } = useContext(Site)
+  return <button className="locale-switch" lang={locale === 'en' ? 'zh-CN' : 'en'}
+    aria-label={t.switchLanguage} title={t.switchLanguage}
+    onClick={() => { onSwitch?.(); switchLanguage() }}>
+    <Globe size={17} aria-hidden="true"/>{t.nextLanguage}
+  </button>
+}
+
+function Header({ open }) {
+  const { t, tools } = useContext(Site)
   const [menu, setMenu] = useState('')
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const header = useRef(null)
@@ -101,11 +112,7 @@ function Header({ open, switchLanguage }) {
         <button className="search-trigger" aria-label={t.search} onClick={() => show('search')}>
           <Search size={17} /><span>{t.search}</span><kbd>{apple ? '⌘ K' : 'Ctrl K'}</kbd>
         </button>
-        <button className="locale-switch" lang={locale === 'en' ? 'zh-CN' : 'en'}
-          aria-label={t.switchLanguage} title={t.switchLanguage}
-          onClick={() => { setMenu(''); switchLanguage() }}>
-          <Globe size={17} aria-hidden="true"/>{t.nextLanguage}
-        </button>
+        <LanguageSwitch onSwitch={() => setMenu('')} />
         <button className="icon theme" aria-label={dark ? t.light : t.dark} onClick={toggleTheme}>
           {dark ? <Sun /> : <Moon />}
         </button>
@@ -123,7 +130,7 @@ function Header({ open, switchLanguage }) {
   </header>
 }
 
-function Hero({ open, paused, hidden, toggle }) {
+function Hero({ open, paused, hidden }) {
   const { t, locale } = useContext(Site)
   const parts = locale === 'en' ? t.headline.split(/(\s+)/) : [...t.headline]
   const [entering, setEntering] = useState(!paused)
@@ -144,10 +151,6 @@ function Hero({ open, paused, hidden, toggle }) {
         </button>
       </div>
     </div>
-    <button className="motion-toggle" onClick={toggle}
-      aria-label={paused ? t.playBackground : t.pauseBackground} title={paused ? t.play : t.pause}>
-      {paused ? <><Play size={16}/>{t.play}</> : <Pause size={16}/>}
-    </button>
   </section>
 }
 
@@ -155,6 +158,10 @@ function Directory({ open, favorites, favorite, paused }) {
   const { tools, t } = useContext(Site)
   const [list, setList] = usePreference('list', false)
   const directory = useRef(null)
+  useLayoutEffect(() => {
+    // A shared #tools URL can arrive before React has mounted the directory.
+    if (location.hash === '#tools') directory.current.scrollIntoView({ behavior: 'instant' })
+  }, [])
   useEffect(() => {
     const el = directory.current
     const observer = new IntersectionObserver(([entry]) => {
@@ -192,10 +199,10 @@ function Directory({ open, favorites, favorite, paused }) {
             <h3><button className="card-link" onClick={() => open(tool.id)}>{tool.name}</button></h3>
             <p>{tool.description}</p>
           </div>
-          <button className="icon star" aria-label={active ? t.removeFavorite(tool.name) : t.addFavorite(tool.name)}
+          {tool.id !== 'algorithms' && <button className="icon star" aria-label={active ? t.removeFavorite(tool.name) : t.addFavorite(tool.name)}
             aria-pressed={active} onClick={() => favorite(tool.id)}>
             <Star size={20} fill={active ? 'currentColor' : 'none'} />
-          </button>
+          </button>}
           <ArrowUpRight className="arrow" size={23} />
         </article>
       })}
@@ -204,10 +211,11 @@ function Directory({ open, favorites, favorite, paused }) {
 }
 
 function ToolLinks({ page, ids, open, favorite, clear }) {
-  const { getTool, t } = useContext(Site)
+  const { getTool, t, locale } = useContext(Site)
   const [query, setQuery] = useState('')
   const q = query.toLowerCase().trim().replaceAll(' ', '')
   const search = page === 'search'
+  const matches = search && q ? findLessons(q) : []
   const items = ids.map(getTool).filter(Boolean).filter(tool =>
     tool.keywords.includes(q)
   )
@@ -217,13 +225,14 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
       <input type="search" autoFocus aria-label={t.search} placeholder={t.searchHint} value={query}
         onChange={e => setQuery(e.target.value)}
         onKeyDown={e => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && items.length) {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && (items.length || matches.length)) {
             e.preventDefault()
-            open(items[0].id)
+            if (items.length) open(items[0].id)
+            else open('algorithms', matches[0])
           }
         }} />
     </div>}
-    {items.length ? <div className="links">
+    {items.length || matches.length ? <div className="links">
       {items.map(tool => <div key={tool.id}>
         <button onClick={() => open(tool.id)}>
           <img src={'/' + tool.id + '.svg'} alt="" />
@@ -233,6 +242,15 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
         {page === 'favorites' && <button className="icon star" aria-label={t.removeFavorite(tool.name)} aria-pressed="true"
           onClick={() => favorite(tool.id)}><Star size={19} fill="currentColor" /></button>}
       </div>)}
+      {matches.map(lesson => {
+        const Icon = lesson.icon ?? Code2
+        return <div key={lesson.id}>
+          <button className="lesson-link" onClick={() => open('algorithms', lesson)}>
+            <Icon size={23}/><span>{lesson.title[locale]}<small>{getTool('algorithms').name}</small></span>
+            <ArrowUpRight size={18}/>
+          </button>
+        </div>
+      })}
       {page === 'recent' && <button className="clear" onClick={clear}>{t.clear}</button>}
     </div> : <div className="empty">
       {search ? <><Search />{t.noMatches}</> :
@@ -243,26 +261,36 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
   </>
 }
 
-function Panel({ page, open, favorites, favorite, recent, clear }) {
+function Panel({ page, open, favorites, favorite, recent, clear, lesson, paused }) {
   const { t, locale, tools, getTool } = useContext(Site)
   const dialog = useRef(null)
   const tool = getTool(page)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current
     el.showModal()
     // Native autofocus gives way to the search field when opening via shortcut.
     el.querySelector('input[type=search]')?.focus()
     return () => el.close()
   }, [])
-  return <dialog aria-labelledby="panel-title" ref={dialog} onCancel={() => open('')}
+  useLayoutEffect(() => {
+    if (!lesson) return
+    dialog.current.scrollTop = 0
+    dialog.current.querySelector('.algo-topics [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [lesson])
+  return <dialog className={lesson ? 'algorithms-dialog' : undefined} aria-labelledby="panel-title" ref={dialog} onCancel={() => open('')}
     onClick={e => { if (e.target === e.currentTarget) open('') }}>
-    <div className="panel">
+    <div className={lesson ? 'lab-content' : 'panel'}>
       <div className="panel-heading">
         {tool && <img width="38" src={'/' + page + '.svg'} alt="" />}
         <h2 id="panel-title">{tool?.name ?? t[page]}</h2>
+        {lesson && <>
+          <LessonPicker lesson={lesson} locale={locale} onSelect={item => open('algorithms', item)} />
+          <LanguageSwitch />
+        </>}
         <button className="icon close" aria-label={t.close} onClick={() => open('')}><X /></button>
       </div>
-      {tool ? <ToolPanel tool={tool} locale={locale} /> : page === 'guide'
+      {lesson ? <Algorithms lesson={lesson} locale={locale} paused={paused} /> :
+        tool ? <ToolPanel tool={tool} locale={locale} /> : page === 'guide'
         ? <div className="guide">
           {tools.map(item => <section key={item.id}>
             <h3><button onClick={() => open(item.id)}>{item.name} <ArrowUpRight size={17}/></button></h3>
@@ -288,43 +316,63 @@ function App() {
     document.querySelector('meta[name="description"]').content = t.description
   }, [t])
 
-  const [page, setPage] = useState('')
+  const [panel, setPanel] = useState('')
+  const [hash, setHash] = useState(location.hash)
+  const lesson = hash === '#algorithms' ? lessons[0] : lessons.find(item => lessonHash(item) === hash)
+  const page = lesson ? 'algorithms' : panel
+  useEffect(() => {
+    function navigate() {
+      setHash(location.hash)
+      setPanel('')
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   const [favorites, setFavorites] = usePreference('favorites', [])
   const [recent, setRecent] = usePreference('recent', [])
-  const [motion, setMotion] = usePreference('motion', 'auto')
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)')
-    const change = () => setReduced(query.matches)
+    const change = () => setPaused(query.matches)
     query.addEventListener('change', change)
     return () => query.removeEventListener('change', change)
   }, [])
-  const paused = motion === 'auto' ? reduced : motion === 'off'
-  const toggle = () => setMotion(paused ? 'on' : 'off')
   function favorite(id) {
     setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [id, ...prev])
   }
-  function open(id) {
-    if (getTool(id)) setRecent(prev => [id, ...prev.filter(x => x !== id)])
-    setPage(id)
+  function open(id, item) {
+    if (getTool(id) && id !== page) setRecent(prev => [id, ...prev.filter(x => x !== id)])
+    if (id === 'algorithms') {
+      // Keep one history entry for the whole lab, even when switching problems.
+      const target = item ? lessonHash(item) : '#algorithms'
+      if (lesson) history.replaceState(history.state, '', target)
+      else history.pushState({ lab: true }, '', target)
+      setHash(target)
+      setPanel('')
+      return
+    }
+    if (lesson) {
+      if (history.state?.lab) history.back()
+      else history.replaceState(null, '', location.pathname + location.search)
+      setHash('')
+    }
+    setPanel(id)
   }
-  return <Site.Provider value={{ t, locale, tools, getTool }}>
+  const switchLanguage = () => setLocale(locale === 'en' ? 'zh' : 'en')
+  return <Site.Provider value={{ t, locale, tools, getTool, switchLanguage }}>
     <div data-motion={paused ? 'off' : 'on'}>
       <a className="skip" href="#tools">{t.skip}</a>
-      <Header open={open} switchLanguage={() => setLocale(locale === 'en' ? 'zh' : 'en')}/>
+      <Header open={open} />
       <main>
-        <Hero open={open} paused={paused} hidden={!!page} toggle={toggle} />
+        <Hero open={open} paused={paused} hidden={!!page} />
         <Directory open={open} favorites={favorites} favorite={favorite} paused={paused || !!page} />
       </main>
       <footer className="wrap">
         <span>© {new Date().getFullYear()} NewFac</span>
-        <button onClick={toggle}>
-          {paused ? <Play size={15}/> : <Pause size={15}/>}{paused ? t.play : t.pause}
-        </button>
         <a href="#top">{t.top} <ArrowUp size={16}/></a>
       </footer>
       {page && <Panel key={page} page={page} open={open} favorites={favorites} favorite={favorite}
-        recent={recent} clear={() => setRecent([])}/>}
+        recent={recent} clear={() => setRecent([])} lesson={lesson} paused={paused}/>}
     </div>
   </Site.Provider>
 }

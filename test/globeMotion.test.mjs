@@ -27,11 +27,51 @@ test('particles gather at the resting pointer and release when it moves or leave
 })
 
 test('slow continuous motion does not trigger gathering', () => {
-  const globe = createGlobeMotion()
-  for (let i = 0; i < 100; i++) {
-    globe.follow((400 + i) / 1440, 0.28)
-    assert.equal(frame(globe).gather, 0)
+  for (const speed of [12, 60]) {
+    const globe = createGlobeMotion()
+    for (let i = 0; i < 100; i++) {
+      globe.follow((400 + i * speed / 60) / 1440, 0.28)
+      assert.equal(frame(globe).gather, 0)
+    }
   }
+})
+
+test('a pressed drag leads hover, then opens into a small, damped release', () => {
+  for (const hz of [30, 60, 120, 144]) {
+    const hover = createGlobeMotion(), drag = createGlobeMotion()
+    let moving, following
+    for (let i = 1; i <= hz / 2; i++) {
+      const u = 0.5 + 0.6 * i / hz
+      hover.follow(u, 0.48)
+      drag.follow(u, 0.48, true)
+      moving = frame(drag, 1 / hz)
+      following = frame(hover, 1 / hz)
+    }
+    assert.ok(moving.centerX > following.centerX + 10)
+    assert.ok(moving.pressure > 0.95 && moving.handX > 0.5)
+    assert.ok(moving.tintX < moving.lagX / 448 && moving.tintX > -0.32)
+    assert.equal(moving.release, 0)
+    drag.follow(0.8, 0.48)
+    const path = Array.from({ length: 2 * hz }, () => frame(drag, 1 / hz))
+    const peak = Math.max(...path.map(p => p.release))
+    assert.ok(peak > 0.15 && peak < 0.32)
+    assert.ok(path[0].pressure > 0.9 && Math.abs(path.at(-1).pressure) < 0.001)
+    assert.ok(path.at(-1).release < 0.001 && Math.abs(path.at(-1).tintX) < 0.001)
+    assert.ok(path.at(-1).gather > 0.98)
+  }
+})
+
+test('a sharp flick releases the old cluster in place before gathering again', () => {
+  const globe = createGlobeMotion()
+  globe.follow(0.18, 0.3)
+  const held = Array.from({ length: 90 }, () => frame(globe)).at(-1)
+  globe.follow(0.87, 0.7, true)
+  const path = Array.from({ length: 100 }, () => frame(globe))
+  assert.ok(path[1].handX > 0.5 && path[1].gather > 0.7)
+  assert.ok(Math.hypot(path[1].focusX - held.focusX, path[1].focusY - held.focusY) < 5)
+  assert.ok(path[10].gather < 0.12)
+  assert.ok(Math.abs(path.at(-1).focusX - 0.87 * 1440) < 1)
+  assert.ok(path.at(-1).gather > 0.98)
 })
 
 test('a flick has a small overshoot, then the rim and spread settle', () => {

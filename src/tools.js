@@ -41,6 +41,20 @@ const definitions = [
       guide: '输入有权访问的公开网址，本机服务会读取单个网页（最大 2 MB）。可分别导出正文和链接。需登录或由脚本加载的内容可能无法获取。',
     },
   },
+  {
+    id: 'algorithms',
+    keywords: 'algorithms visualization animation 算法讲解 题解 可视化 动画',
+    en: {
+      name: 'Algorithm Lab',
+      description: 'Explore algorithms step by step.',
+      guide: 'Pick a problem and an example. Play the solution or drag the slider to follow each step in the diagram and code.',
+    },
+    zh: {
+      name: '算法实验室',
+      description: '通过交互动画逐步理解算法',
+      guide: '选择题目和示例，点击播放或拖动进度条，逐步查看图示、解题思路和对应代码。',
+    },
+  },
 ]
 
 // Store only stable IDs in favorites and history, and search both languages.

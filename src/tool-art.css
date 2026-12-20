@@ -55,3 +55,10 @@
   46% { opacity: 1; }
   77%, 100% { transform: scale(1.45); opacity: 0; }
 }
+
+.art-node { --sequence: pulse-node; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse-node {
+  12% { transform: scale(.8); }
+  25% { transform: scale(1.24); }
+  43%, 100% { transform: scale(1); }
+}

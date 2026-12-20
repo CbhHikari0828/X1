@@ -96,10 +96,63 @@ function globe(ctx, t, focus) {
   }
 }
 
+function tree(ctx, t, focus) {
+  const nodes = []
+  const colors = ['#ffbb38', '#ff7926', '#ff5249']
+  // A pulse reaches each level just as the next pair of branches lights up.
+  for (let level = 0; level < 3; level++) {
+    const count = 2 ** level
+    const phase = t * 3.1 - level * 1.9
+    const pulse = (0.5 + 0.5 * cos(phase)) ** 5
+    const r = (25 - 5 * level) * (1 + 0.1 * pulse)
+    for (let i = 0; i < count; i++) {
+      const x = ((i + 0.5) / count - 0.5) * (300 + 14 * focus) + 6 * sin(t + i)
+      const y = (level - 1) * 76 + 5 * sin(t * 1.3 + i + level)
+      if (level > 0) {
+        const parent = nodes[Math.floor((nodes.length - 1) / 2)]
+        ctx.fillStyle = colors[level - 1]
+        for (let j = 0; j < 34; j++) {
+          const u = j / 33
+          const beam = (0.5 + 0.5 * cos(phase + (1 - u) * 1.9)) ** 66
+          const px = parent.x + (x - parent.x) * u * u * (3 - 2 * u)
+          const py = parent.y + (y - parent.y) * u
+          if ((px - x) ** 2 + (py - y) ** 2 < r ** 2 ||
+              (px - parent.x) ** 2 + (py - parent.y) ** 2 < parent.r ** 2) continue
+          for (let k = -2; k <= 2; k++) {
+            ctx.globalAlpha = (0.55 + beam * 0.45) / (1 + abs(k))
+            const offset = k * sin(Math.PI * u) * (3.8 + 1.1 * sin(u * 9 - t * 3))
+            ctx.fillRect(px + offset, py, 1.6 + beam, 1.6 + beam)
+          }
+        }
+      }
+      nodes.push({ x, y, r })
+      const ink = colors[level]
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2)
+      glow.addColorStop(0, ink + 'a0')
+      glow.addColorStop(0.5, ink + '42')
+      glow.addColorStop(1, ink + '00')
+      ctx.globalAlpha = 0.55 + pulse * 0.45
+      ctx.fillStyle = glow
+      ctx.fillRect(x - r * 2, y - r * 2, r * 4, r * 4)
+      ctx.fillStyle = ink
+      const points = 18 * r
+      for (let j = 0; j < points; j++) {
+        const v = 1 - 2 * j / points
+        const ring = Math.sqrt(1 - v * v)
+        const phi = j * 2.399963 + t + i
+        const depth = ring * sin(phi)
+        ctx.globalAlpha = depth > 0 ? 0.6 + 0.4 * depth : 0.18
+        ctx.fillRect(x + r * ring * cos(phi), y + r * v, 1.6, 1.6)
+      }
+    }
+  }
+}
+
 const art = {
   word: [pages, '#1751eb'],
   audio: [waveform, '#913df5'],
   web: [globe, '#00af80'],
+  algorithms: [tree, '#ff581b'],
 }
 
 function makeScene(canvas, ctx) {

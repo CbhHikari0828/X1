@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { labels } from '../src/algorithms/labels.js'
 import { strings } from '../src/strings.js'
 import { toolMessages } from '../src/toolMessages.js'
 import { toolsByLocale } from '../src/tools.js'
 
 test('both languages provide the same labels and message formatters', () => {
-  for (const { en, zh } of [strings, toolMessages]) {
+  for (const { en, zh } of [strings, toolMessages, labels]) {
     assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())
     for (const key of Object.keys(en)) {
       assert.equal(typeof en[key], typeof zh[key], key)
