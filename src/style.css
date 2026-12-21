@@ -15,7 +15,10 @@
   color-scheme: light;
   color: var(--ink);
   background: var(--paper);
-  font: 16px/1.55 'DM Sans Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-zh: 'MiSans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC';
+  --font-ui: 'DM Sans Variable', var(--font-zh), sans-serif;
+  --font-code: Consolas, 'SFMono-Regular', Menlo, 'Liberation Mono', 'Droid Sans Mono', 'Courier New', ui-monospace, 'MiSans', monospace;
+  font: 16px/1.55 var(--font-ui);
   -webkit-font-smoothing: antialiased;
   scroll-padding-top: var(--header);
   scroll-behavior: smooth;
@@ -35,6 +38,8 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, p { margin: 0; }
 button, a, input, select, textarea { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+option, optgroup, ::file-selector-button { font: inherit; }
+pre, code, samp { font-family: var(--font-code); }
 button, a { display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 0; border: 0; background: none; text-decoration: none; cursor: pointer; transition: color .2s, background-color .2s, transform .25s var(--ease), border-color .2s; }
 button:disabled { opacity: .43; cursor: not-allowed; }
 button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -78,7 +83,7 @@ header { height: var(--header); position: sticky; top: 0; z-index: 5; background
 .locale-switch:hover svg { transform: rotate(-18deg); }
 .search-trigger { min-height: 38px; padding: 0 11px 0 15px; background: var(--ink); color: var(--paper); font-size: 14px; border-radius: 30px; }
 .search-trigger:hover { background: var(--text); }
-kbd { font: 500 12px 'DM Sans Variable', sans-serif; padding: 2px 6px; border-radius: 6px; background-color: color-mix(in srgb, currentColor 16%, transparent); margin-left: 7px; }
+kbd { font: 500 12px var(--font-ui); padding: 2px 6px; border-radius: 6px; background-color: color-mix(in srgb, currentColor 16%, transparent); margin-left: 7px; }
 .menu, .mobile-nav { display: none; }
 
 /* Landing */
@@ -100,7 +105,8 @@ kbd { font: 500 12px 'DM Sans Variable', sans-serif; padding: 2px 6px; border-ra
 }
 .intro p { width: fit-content; margin-inline: auto; }
 .intro .brand { font-size: clamp(26px, 2.2vw, 34px); font-weight: 600; }
-h1 { width: fit-content; font-size: clamp(56px, 5.75vw, 96px); line-height: 1.2; font-weight: 500; letter-spacing: .018em; margin: 22px auto 20px; }
+h1 { width: fit-content; font-size: clamp(56px, 5.75vw, 96px); line-height: 1.2; font-weight: 500; letter-spacing: -.012em; margin: 22px auto 20px; }
+h2:lang(zh), h3:lang(zh), h4:lang(zh) { letter-spacing: 0; }
 h1:lang(en) { font-size: clamp(52px, 6.1vw, 100px); font-weight: 450; letter-spacing: -.062em; line-height: 1.08; margin: 26px auto 24px; }
 .hero-actions .pill { white-space: nowrap; }
 .intro p { color: var(--sub); font-size: clamp(16px, 1.32vw, 20px); text-wrap: balance; }

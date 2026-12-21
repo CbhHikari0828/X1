@@ -2,7 +2,7 @@
 
 以 [Google Antigravity](https://antigravity.google/) 首页为视觉参考，使用 React、Vite 和 Canvas 实现。建议使用 Node.js 22.12 或更高版本，以及近期版本的 Chrome 或 Edge。
 
-[动效演示](docs/motion.mp4) · [桌面预览](docs/desktop.png) · [手机预览](docs/mobile.png) · [算法实验室预览](docs/algorithm-lab.png)
+[动效演示](docs/motion.mp4) · [桌面预览](docs/desktop.png) · [手机预览](docs/mobile.png) · [实验目录](docs/algorithm-lab.png) · [实验详情](docs/algorithm-detail.png)
 
 ## 在 Windows 上运行
 
@@ -17,6 +17,8 @@ npm.cmd run dev
 
 首次访问默认显示英文。点击顶部的「中文」或「EN」即可切换界面语言，刷新页面后保留选择。两种界面都能用中英文搜索。音视频转写的音轨语言独立选择，默认中文。
 
+站点界面统一使用小米 [MiSans](https://hyperos.mi.com/font/zh/) 显示中文，正文使用 Regular，标题和主要按钮使用 Medium。英文和数字沿用 DM Sans，代码保留等宽排版。中文字体随应用构建，浏览器按页面所需字符加载本地字体分片。[查看中文首页](docs/home-zh.png) · [查看中文实验目录](docs/algorithm-lab-zh.png)
+
 ## 体验动效
 
 首页的粒子散布在整个背景中。移动指针时，附近的彩色短线会弯转、向外扩散，远处的粒子继续缓慢漂移。按住鼠标左键拖动时跟随更紧。鼠标停稳约 0.18 秒后，附近粒子开始聚拢，无需点击。再次移动时，原来聚拢的粒子会在原处散开。手机上按住也能看到聚拢效果。指针离开首屏或手指松开后，动效缓缓回到中央。
@@ -27,22 +29,42 @@ npm.cmd run dev
 
 ## 算法实验室
 
-在 [All tools / 全部工具](http://127.0.0.1:5173/#tools) 中点击带橙色二叉树的「Algorithm Lab / 算法实验室」卡片，或从桌面端的 All tools 下拉菜单打开。桌面端使用宽弹窗，手机上全屏显示。点击右上角关闭按钮或按 Esc 可以回到原来的位置。也可以从「最近使用」再次打开实验室。
+在 [All tools / 全部工具](http://127.0.0.1:5173/#tools) 中点击带橙色二叉树的「Algorithm Lab / 算法实验室」卡片，进入[实验目录](http://127.0.0.1:5173/#algorithms)。可以按分类筛选，用中文或英文搜索，点击卡片进入独立的实验页。目录每次显示最多 20 个新条目，点击底部的「加载更多」继续浏览。
 
-实验室内置二分查找、插入排序和用广度优先搜索求迷宫最短路径三篇题解，每篇有三组输入。点击播放、逐步前进和后退，或拖动进度条，图示、文字讲解和 JavaScript 代码高亮会同步更新。
+在实验页点击左上角「返回实验目录」或使用浏览器后退，可以回到先前的筛选结果和浏览位置。目录左上角的「返回全部工具」会回到首页工具区。
 
-切换题目后可以复制地址栏的链接，直接打开同一道题，例如 `#algorithms/shortest-path`。链接只记录题目。
+实验室内置 JVM 运行原理、二分查找、插入排序和用广度优先搜索求迷宫最短路径四项实验。后三项各有三组输入。点击播放、逐步前进和后退，或拖动进度条，图示、文字讲解和代码高亮会同步更新。
+
+打开实验后可以复制地址栏的链接，直接打开同一道题，例如 `#algorithms/shortest-path`。链接只记录题目。
+
+### JVM 运行原理
+
+[打开实验](http://127.0.0.1:5173/#algorithms/jvm) · [中文动画演示](docs/jvm-demo.mp4) · [查看调用栈](docs/jvm-stack.png) · [查看垃圾回收](docs/jvm-gc.png)
+
+37 步双语演示从编译和类加载开始，接着跟踪 Demo 类的 23 条字节码，最后用两个独立示例说明可达性分析与 HotSpot 分层编译。播放器可切换源码和字节码，点击字节码行即可定位到指令执行后的状态。
+
+- 将 `add(5)` 调为 `add(-3)`，比较实参、字节偏移和输出。每次调整都按当前参数重算整个示例，保留所在步骤。
+- 在垃圾回收章节切换「保留静态引用」，观察存活的 Demo 类能否通过 `saved` 继续访问数组。额外的 A、B、C、D 对象只用于演示标记清除算法。
+- 浏览器按示例模拟执行，省略标准库内部步骤。GC 和 JIT 动画展示可能的机制，实际运行时机取决于 JVM 和工作负载。要在本机复现，复制源码保存为 `Demo.java`，运行 `javac -g Demo.java`、`javap -c -v Demo`、`java Demo`。
 
 ### 添加自己的可视化题解
 
 - **单文件 HTML**　将包含样式和脚本的 `.html` 文件放入 [src/algorithms/pages/](src/algorithms/pages/)，开发时刷新即可看到以文件名命名的题目。部署前重新构建。题解会随网站公开，打开时在允许脚本的独立沙箱中运行，无法读取主页面或本地存储。
-- **独立 React 页面**　在 [src/algorithms/registry.js](src/algorithms/registry.js) 中导入组件，例如 `import MyLesson from './MyLesson'`，再向 `lessons` 数组添加下方对象。组件接收 `locale`（`en` 或 `zh`）和 `paused`（是否暂停动效）。每篇题解使用唯一且稳定的 `id`。
+- **独立 React 页面**　在 [src/algorithms/registry.js](src/algorithms/registry.js) 的 `createCatalog([...])` 中添加下方对象。示例中的 `MyLesson.jsx` 默认导出一个 React 组件，打开条目时才加载。组件接收 `locale`（`en` 或 `zh`）和 `paused`（是否暂停动效）。每篇题解使用唯一且稳定的 `id`。
 
 ```js
-{ id: 'merge-intervals', title: { en: 'Merge intervals', zh: '合并区间' }, View: MyLesson },
+{
+  id: 'merge-intervals',
+  title: { en: 'Merge intervals', zh: '合并区间' },
+  topic: { en: 'Sorting', zh: '排序' },
+  summary: { en: 'Sort intervals and merge overlaps.', zh: '将区间排序，依次合并重叠部分。' },
+  load: () => import('./MyLesson').then(module => ({ View: module.default })),
+},
 ```
 
 - **复用分步播放器**　参考 [arrayLessons.js](src/algorithms/arrayLessons.js) 中的二分查找，提供输入样例、代码和复杂度。用 `describe(input, locale)` 描述问题，用 `trace(input, locale)` 返回步骤数组。每步包含讲解标题 `title`、正文 `text`、从 1 开始的高亮行号数组 `lines` 和绘图数据。注册时指定 `Diagram` 组件，它会收到 `step`、`input`、`labels` 和 `locale`。
+
+实验随网站一起构建发布。分类和简介为可选项，未分类的实验归入「其他」。注册条目设置 `published: false` 可从目录、站内搜索和页面路由中隐藏，但文件仍可能进入构建产物。请勿在站点源码中存放私密草稿。
 
 ## 工具和限制
 

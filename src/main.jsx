@@ -6,13 +6,15 @@ import {
   List, Menu, Moon, Search, Star, Sun, X,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
+import 'misans/lib/Normal/MiSans-Regular.min.css'
+import 'misans/lib/Normal/MiSans-Medium.min.css'
 import ParticleField from './ParticleField'
 import ToolScene from './ToolScene'
 import ToolArt from './ToolArt'
 import ToolPanel from './ToolPanel'
 import { toolsByLocale } from './tools'
 import { strings } from './strings'
-import Algorithms, { LessonPicker } from './algorithms/Algorithms'
+import Lab from './algorithms/Lab'
 import { findLessons, lessonHash, lessons } from './algorithms/registry'
 import './style.css'
 import './motion.css'
@@ -261,7 +263,7 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
   </>
 }
 
-function Panel({ page, open, favorites, favorite, recent, clear, lesson, paused }) {
+function Panel({ page, open, favorites, favorite, recent, clear }) {
   const { t, locale, tools, getTool } = useContext(Site)
   const dialog = useRef(null)
   const tool = getTool(page)
@@ -272,31 +274,22 @@ function Panel({ page, open, favorites, favorite, recent, clear, lesson, paused 
     el.querySelector('input[type=search]')?.focus()
     return () => el.close()
   }, [])
-  useLayoutEffect(() => {
-    if (!lesson) return
-    dialog.current.scrollTop = 0
-    dialog.current.querySelector('.algo-topics [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [lesson])
-  return <dialog className={lesson ? 'algorithms-dialog' : undefined} aria-labelledby="panel-title" ref={dialog} onCancel={() => open('')}
+  return <dialog aria-labelledby="panel-title" ref={dialog} onCancel={() => open('')}
     onClick={e => { if (e.target === e.currentTarget) open('') }}>
-    <div className={lesson ? 'lab-content' : 'panel'}>
+    <div className="panel">
       <div className="panel-heading">
         {tool && <img width="38" src={'/' + page + '.svg'} alt="" />}
         <h2 id="panel-title">{tool?.name ?? t[page]}</h2>
-        {lesson && <>
-          <LessonPicker lesson={lesson} locale={locale} onSelect={item => open('algorithms', item)} />
-          <LanguageSwitch />
-        </>}
         <button className="icon close" aria-label={t.close} onClick={() => open('')}><X /></button>
       </div>
-      {lesson ? <Algorithms lesson={lesson} locale={locale} paused={paused} /> :
-        tool ? <ToolPanel tool={tool} locale={locale} /> : page === 'guide'
+      {tool ? <ToolPanel tool={tool} locale={locale} /> : page === 'guide'
         ? <div className="guide">
           {tools.map(item => <section key={item.id}>
             <h3><button onClick={() => open(item.id)}>{item.name} <ArrowUpRight size={17}/></button></h3>
             <p>{item.guide}</p>
           </section>)}
           <p>{t.privacy}</p>
+          <small>{t.fontCredit}</small>
         </div>
         : <ToolLinks page={page} open={open} favorite={favorite} clear={clear}
           ids={page === 'favorites' ? favorites : page === 'recent' ? recent : tools.map(t => t.id)} />}
@@ -310,16 +303,17 @@ function App() {
   const t = strings[locale]
   const tools = toolsByLocale[locale]
   const getTool = id => tools.find(tool => tool.id === id)
-  useLayoutEffect(() => {
-    document.documentElement.lang = t.lang
-    document.title = 'NewFac · ' + t.headline
-    document.querySelector('meta[name="description"]').content = t.description
-  }, [t])
-
   const [panel, setPanel] = useState('')
   const [hash, setHash] = useState(location.hash)
-  const lesson = hash === '#algorithms' ? lessons[0] : lessons.find(item => lessonHash(item) === hash)
-  const page = lesson ? 'algorithms' : panel
+  const lab = hash === '#algorithms' || hash.startsWith('#algorithms/')
+  const lesson = lab && lessons.find(item => lessonHash(item) === hash)
+  const title = lab ? lesson?.title[locale] ?? getTool('algorithms').name : t.headline
+  useLayoutEffect(() => {
+    document.documentElement.lang = t.lang
+    document.title = 'NewFac · ' + title
+    document.querySelector('meta[name="description"]').content = t.description
+  }, [t, title])
+
   useEffect(() => {
     function navigate() {
       setHash(location.hash)
@@ -341,38 +335,43 @@ function App() {
     setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [id, ...prev])
   }
   function open(id, item) {
-    if (getTool(id) && id !== page) setRecent(prev => [id, ...prev.filter(x => x !== id)])
+    if (getTool(id) && id !== panel) setRecent(prev => [id, ...prev.filter(x => x !== id)])
     if (id === 'algorithms') {
-      // Keep one history entry for the whole lab, even when switching problems.
       const target = item ? lessonHash(item) : '#algorithms'
-      if (lesson) history.replaceState(history.state, '', target)
-      else history.pushState({ lab: true }, '', target)
-      setHash(target)
       setPanel('')
+      if (hash === target) return
+      history.pushState({ from: hash }, '', target)
+      setHash(target)
       return
     }
-    if (lesson) {
-      if (history.state?.lab) history.back()
-      else history.replaceState(null, '', location.pathname + location.search)
-      setHash('')
-    }
     setPanel(id)
+  }
+  function backFromLab() {
+    const target = lesson ? '#algorithms' : '#tools'
+    // Direct links have no parent page in this tab.
+    if (history.state?.from === target) return history.back()
+    history.replaceState(null, '', target)
+    setHash(target)
   }
   const switchLanguage = () => setLocale(locale === 'en' ? 'zh' : 'en')
   return <Site.Provider value={{ t, locale, tools, getTool, switchLanguage }}>
     <div data-motion={paused ? 'off' : 'on'}>
-      <a className="skip" href="#tools">{t.skip}</a>
+      {!lab && <a className="skip" href="#tools">{t.skip}</a>}
       <Header open={open} />
-      <main>
-        <Hero open={open} paused={paused} hidden={!!page} />
-        <Directory open={open} favorites={favorites} favorite={favorite} paused={paused || !!page} />
-      </main>
+      {lab ? <Lab name={getTool('algorithms').name} lesson={lesson} locale={locale} paused={paused || !!panel}
+        onSelect={item => open('algorithms', item)} onBack={backFromLab}/> :
+        <main>
+          <Hero open={open} paused={paused} hidden={!!panel} />
+          <Directory open={open} favorites={favorites} favorite={favorite} paused={paused || !!panel} />
+        </main>}
       <footer className="wrap">
         <span>© {new Date().getFullYear()} NewFac</span>
-        <a href="#top">{t.top} <ArrowUp size={16}/></a>
+        <a href="#top" onClick={lab ? event => { event.preventDefault(); window.scrollTo(0, 0) } : undefined}>
+          {t.top} <ArrowUp size={16}/>
+        </a>
       </footer>
-      {page && <Panel key={page} page={page} open={open} favorites={favorites} favorite={favorite}
-        recent={recent} clear={() => setRecent([])} lesson={lesson} paused={paused}/>}
+      {panel && <Panel key={panel} page={panel} open={open} favorites={favorites} favorite={favorite}
+        recent={recent} clear={() => setRecent([])}/>}
     </div>
   </Site.Provider>
 }

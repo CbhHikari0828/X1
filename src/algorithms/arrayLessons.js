@@ -1,6 +1,7 @@
+import { binaryEntry, insertionEntry } from './catalog.js'
+
 export const binarySearch = {
-  id: 'binary-search',
-  title: { en: 'Binary search', zh: '二分查找' },
+  ...binaryEntry,
   time: 'O(log n)',
   space: 'O(1)',
   examples: [
@@ -67,8 +68,7 @@ export const binarySearch = {
 }
 
 export const insertionSort = {
-  id: 'insertion-sort',
-  title: { en: 'Insertion sort', zh: '插入排序' },
+  ...insertionEntry,
   time: 'O(n²)',
   space: 'O(1)',
   examples: [

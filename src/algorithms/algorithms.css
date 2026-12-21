@@ -1,51 +1,10 @@
-dialog.algorithms-dialog {
+.lab-detail {
   --algo-blue: #386cff;
   --algo-mint: #53ebbd;
   --algo-orange: #ffc061;
   --algo-pad: clamp(24px, 2.2vw, 36px);
-  --lab-inset: clamp(16px, 1.8vw, 28px);
-  width: min(94%, 1344px);
-  max-height: 94dvh;
-  border-radius: 32px;
-  scroll-padding-top: 90px;
 }
-.lab-content { padding: 0 var(--lab-inset) var(--lab-inset); }
-.lab-content .panel-heading {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 20px 0;
-  margin-bottom: 0;
-  background: var(--paper);
-}
-.lab-content h2 { white-space: nowrap; }
-.lab-content .panel-heading .close { margin-left: 0; }
-.lab-content .panel-heading svg { width: auto; }
-.lab-content .locale-switch { flex-shrink: 0; }
 .algo-standalone { display: block; width: 100%; height: clamp(480px, 74svh, 960px); border: 1px solid var(--line); border-radius: 24px; }
-.algo-topics {
-  margin-inline: auto;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 24px;
-  background: var(--soft);
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.algo-topics a {
-  flex-shrink: 0;
-  min-height: 40px;
-  white-space: nowrap;
-  text-align: center;
-  padding: 0 17px;
-  border-radius: 22px;
-  font-weight: 500;
-  font-size: 15px;
-  color: var(--text);
-}
-.algo-topics a:hover { background: var(--hover); }
-.algo-topics a[aria-current] { background: var(--ink); color: var(--paper); }
 .algo-player {
   border-radius: 28px;
   border: 1px solid var(--line);
@@ -69,8 +28,7 @@ dialog.algorithms-dialog {
   min-width: 0;
 }
 .algo-question { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; }
-.algo-question h3 { font-size: clamp(24px, 2.2vw, 34px); font-weight: 500; letter-spacing: -.03em; }
-.algo-question p { color: #bfc7d7; grid-column: 1 / -1; font-size: 15px; max-width: 60ch; text-wrap: pretty; }
+.algo-question p { color: #dde4f5; font-size: 17px; max-width: 60ch; text-wrap: pretty; }
 .algo-select { display: inline-flex; align-items: center; position: relative; }
 .algo-select svg { position: absolute; right: 11px; pointer-events: none; }
 .algo-select select {
@@ -90,7 +48,7 @@ dialog.algorithms-dialog {
 .algo-figure { display: grid; grid-template-rows: 1fr auto; min-height: 305px; flex: 1; gap: 18px; padding-top: 24px; }
 .algo-key { display: flex; gap: 10px clamp(14px, 2vw, 34px); justify-content: center; flex-wrap: wrap; }
 .algo-key span { color: #c6cfde; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
-.algo-key b { color: #9ecaff; font-family: monospace; font-weight: 600; }
+.algo-key b { color: #9ecaff; font-family: var(--font-code); font-weight: 600; }
 .algo-key i { width: 10px; height: 10px; background: currentColor; border-radius: 3px; }
 .algo-key .current { color: #719fff; }
 .algo-key .comparing { color: var(--algo-orange); }
@@ -125,7 +83,7 @@ dialog.algorithms-dialog {
 .algo-cell.probe strong, .algo-cell.hit strong { transform: translateY(-5px); background: var(--algo-blue); box-shadow: 0 5px 32px #2768ff75; }
 .algo-cell.hit strong { background: var(--algo-mint); color: #091719; box-shadow: 0 5px 30px #53ebbd4d; }
 .algo-cell.excluded strong { opacity: .32; transform: scale(.89); }
-.algo-pointer { position: absolute; inset: auto 0 calc(100% + 12px); display: grid; justify-items: center; font: 600 13px/1.6 monospace; color: #a1beff; }
+.algo-pointer { position: absolute; inset: auto 0 calc(100% + 12px); display: grid; justify-items: center; font: 600 13px/1.6 var(--font-code); color: #a1beff; }
 .hit .algo-pointer { color: var(--algo-mint); }
 .algo-bracket { position: absolute; bottom: -4px; height: 8px; border: 1px solid #6e95f9; border-top: 0; border-radius: 0 0 5px 5px; transition: left .55s var(--ease), width .55s var(--ease), opacity .3s; }
 
@@ -171,7 +129,7 @@ dialog.algorithms-dialog {
 .algo-source-title span { margin-left: auto; color: var(--sub); font-size: 12px; }
 .algo-source-title button { width: 36px; height: 36px; }
 .algo-source pre {
-  margin: 0; font: 13px/1.69 Consolas, 'SFMono-Regular', monospace; padding-block: 10px;
+  margin: 0; font: 13px/1.69 var(--font-code); padding-block: 10px;
   position: relative; max-height: 274px; overflow: auto; border-radius: 14px;
   background: var(--soft); scrollbar-width: thin; color: var(--text); tab-size: 2;
 }
@@ -183,17 +141,11 @@ dialog.algorithms-dialog {
 .links .lesson-link > svg:first-child { margin-left: 0; flex: 0 0 38px; color: var(--focus); }
 
 @media (max-width: 1120px) {
-  dialog.algorithms-dialog { --algo-pad: 22px; }
+  .lab-detail { --algo-pad: 22px; }
   .algo-source pre { font-size: 12px; }
-  .algo-topics a { font-size: 14px; padding-inline: 13px; }
   .algo-details { gap: 10px; }
 }
 @media (max-width: 960px) {
-  dialog.algorithms-dialog { scroll-padding-top: 134px; }
-  .lab-content .panel-heading { flex-wrap: wrap; gap: 10px; padding: 12px 0; }
-  .lab-content .locale-switch { margin-left: auto; }
-  .algo-topics { order: 1; width: 100%; }
-  .algo-topics a { flex: 1 0 auto; }
   .algo-player {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
@@ -205,19 +157,7 @@ dialog.algorithms-dialog {
   .algo-explanation h4 { margin-top: 12px; }
 }
 @media (max-width: 760px) {
-  dialog.algorithms-dialog {
-    --lab-inset: clamp(10px, 3.5vw, 20px);
-    width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-    scroll-padding-top: 146px;
-  }
-  .lab-content .panel-heading { gap: 6px; padding: 8px 0 12px; }
-  .lab-content .panel-heading h2 { font-size: 20px; }
-  .lab-content .panel-heading img { width: 30px; }
   .algo-player { border-radius: 21px; }
-  .algo-question h3 { font-size: 22px; }
   .algo-question p, .algo-explanation p { font-size: 14px; }
   .algo-key { gap: 8px 15px; }
   .algo-key span { font-size: 12px; gap: 5px; }
@@ -227,10 +167,7 @@ dialog.algorithms-dialog {
   .algo-controls input { margin-inline: 6px; }
 }
 @media (max-width: 580px) {
-  dialog.algorithms-dialog { --algo-pad: 18px; }
-  .algo-topics { border-radius: 18px; }
-  .algo-topics a { flex-basis: 30%; padding: 8px 4px; font-size: 12px; border-radius: 14px; flex-direction: column; gap: 4px; }
-  .algo-topics a:lang(zh-CN) { font-size: 14px; }
+  .lab-detail { --algo-pad: 18px; }
   .algo-scene { padding-inline: 12px; }
   .algo-question { margin-inline: 5px; gap: 7px; }
   .algo-question p { min-height: 3.1em; }
@@ -255,16 +192,9 @@ dialog.algorithms-dialog {
   .algo-controls input { width: 40px; }
 }
 @media (max-width: 374px) {
-  .lab-content .panel-heading h2 { font-size: 18px; }
-  .algo-topics a { font-size: 11px; }
-  .algo-question h3 { font-size: 18px; }
   .algo-scene { padding-inline: 8px; }
   .algo-controls { padding-inline: 3px; gap: 0; }
   .algo-details strong { width: 100%; }
   .algo-key span { font-size: 11px; }
   .algo-pointer { font-size: 9px; }
-}
-@media (max-height: 520px) {
-  .lab-content .panel-heading { position: static; }
-  dialog.algorithms-dialog { scroll-padding-top: 0; }
 }

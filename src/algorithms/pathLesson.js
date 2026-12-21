@@ -1,8 +1,9 @@
+import { pathEntry } from './catalog.js'
+
 const quantity = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'}`
 
 export const shortestPath = {
-  id: 'shortest-path',
-  title: { en: 'Shortest path', zh: '最短路径' },
+  ...pathEntry,
   time: 'O(rows × cols)',
   space: 'O(rows × cols)',
   examples: [

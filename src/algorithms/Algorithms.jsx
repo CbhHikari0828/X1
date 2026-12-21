@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Code2, Copy, Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
-import { lessonHash, lessons } from './registry'
 import { labels } from './labels'
 import './algorithms.css'
 
@@ -100,14 +99,13 @@ function Walkthrough({ lesson, locale }) {
     }
   }, [])
 
-  return <article className="algo-player" ref={player} aria-labelledby="algo-title">
+  return <article className="algo-player" ref={player} aria-labelledby="lab-title">
     <div className="algo-scene" key={example}>
       <div className="algo-question">
-        <h3 id="algo-title">{lesson.title[locale]}</h3>
+        <p>{lesson.describe(input, locale)}</p>
         <Select label={t.example} value={example} onChange={n => { seek(0); setExample(n) }}>
           {examples.map((_, i) => <option key={i} value={i}>{t.example} {i + 1}</option>)}
         </Select>
-        <p>{lesson.describe(input, locale)}</p>
       </div>
       <div className="algo-figure">
         <Diagram step={step} input={input} labels={t} locale={locale}/>
@@ -143,40 +141,32 @@ function Walkthrough({ lesson, locale }) {
   </article>
 }
 
-function Standalone({ lesson, locale }) {
-  const [html, setHtml] = useState(null)
+function LoadedLesson({ lesson, locale, paused }) {
+  const [content, setContent] = useState(null)
   const [attempt, retry] = useState(0)
   const t = labels[locale]
   useEffect(() => {
     let current = true
-    setHtml(null)
-    lesson.load().then(page => { if (current) setHtml(page) }, () => { if (current) setHtml(false) })
+    setContent(null)
+    lesson.load().then(result => {
+      if (current) setContent(typeof result === 'string' ? result : { ...lesson, ...result })
+    }, () => { if (current) setContent(false) })
     return () => { current = false }
   }, [lesson, attempt])
-  if (html === null) return <p role="status">{t.loading}</p>
-  if (html === false) return <p role="alert">{t.loadError} <button onClick={() => retry(attempt + 1)}>{t.retry}</button></p>
-  return <iframe className="algo-standalone" title={lesson.title[locale]} sandbox="allow-scripts" srcDoc={html}/>
+  if (content === null) return <p role="status">{t.loading}</p>
+  if (content === false) return <p role="alert">{t.loadError} <button onClick={() => retry(attempt + 1)}>{t.retry}</button></p>
+  if (typeof content === 'string') {
+    return <iframe className="algo-standalone" title={lesson.title[locale]} sandbox="allow-scripts" srcDoc={content}/>
+  }
+  return <LessonContent lesson={content} locale={locale} paused={paused}/>
 }
 
-export function LessonPicker({ lesson, locale, onSelect }) {
-  return <nav aria-label={labels[locale].choose} className="algo-topics">
-    {lessons.map(item => {
-      const Icon = item.icon ?? Code2
-      return <a key={item.id} href={lessonHash(item)} aria-current={lesson === item ? 'true' : undefined}
-        onClick={event => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          onSelect(item)
-        }}>
-        <Icon size={17}/>{item.title[locale]}
-      </a>
-    })}
-  </nav>
-}
-
-export default function Algorithms({ lesson, locale, paused }) {
+function LessonContent({ lesson, locale, paused }) {
   const { View } = lesson
-  if (View) return <View key={lesson.id} locale={locale} paused={paused}/>
-  if (lesson.load) return <Standalone key={lesson.id} lesson={lesson} locale={locale}/>
-  return <Walkthrough key={lesson.id} lesson={lesson} locale={locale}/>
+  if (View) return <View locale={locale} paused={paused}/>
+  return <Walkthrough lesson={lesson} locale={locale}/>
+}
+
+export default function Algorithms(props) {
+  return props.lesson.load ? <LoadedLesson {...props}/> : <LessonContent {...props}/>
 }
