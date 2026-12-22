@@ -117,8 +117,8 @@ export default function Guide({ locale, jump, input, retain }) {
       title: zh ? '怎样用 JDK 复现这次执行？' : 'How can I reproduce this run with the JDK?',
       content: <>
         <p>{zh
-          ? '在播放器中选择 Demo.java，复制源码并保存为同名文件。安装 JDK 后，在该文件所在目录依次运行以下命令。'
-          : 'Select Demo.java in the player, copy the source and save it under that name. With a JDK installed, run these commands in the same directory.'}</p>
+          ? '选择 Demo.java 标签，复制源码并保存为同名文件。安装 JDK 后，在该文件所在目录依次运行以下命令。'
+          : 'Select the Demo.java tab, copy the source and save it under that name. With a JDK installed, run these commands in the same directory.'}</p>
         <pre><code>{'javac -g Demo.java\njavap -c -v Demo\njava Demo'}</code></pre>
         {zh ? <>
           <p><code>-g</code> 保留局部变量名等调试信息。<code>javap -c -v</code> 显示字节码和常量池。在 main 的 Code 区找 <code>invokestatic</code>，按本例的编译方式，它位于字节偏移 {input < -1 ? 8 : 7}，占 3 字节，后面的 <code>iastore</code> 位于 {input < -1 ? 11 : 10}。</p>

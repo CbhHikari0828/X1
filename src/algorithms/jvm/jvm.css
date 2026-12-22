@@ -1,6 +1,6 @@
 .jvm { --amber: #ffc264; --ice: #95c7ff; --mint: #71edcf; --rule: #ffffff24; }
 .lab-detail:has(.jvm) #lab-title { margin-bottom: 12px; }
-.jvm-intro, .jvm-settings, .jvm-input, .jvm-chapters, .jvm-controls, .jvm-tabs,
+.jvm-intro, .jvm-settings, .jvm-input, .jvm-chapters, .jvm-tabs,
 .jvm-display, .jvm-display span, .jvm-monitor, .jvm-memory h3, .jvm-values,
 .jvm-frame > div, .jvm-fields div, .jvm-object div, .jvm-sets {
   display: flex;
@@ -48,15 +48,25 @@
 .jvm-monitor code { overflow-wrap: anywhere; }
 .jvm-monitor span { margin-left: auto; color: #aebacf; font-size: 13px; white-space: nowrap; }
 .jvm-monitor b { color: var(--mint); font: 600 19px var(--font-code); margin-left: 6px; }
-.jvm-controls { border-top: 1px solid var(--rule); background: #090b12; padding: 14px calc(var(--inside) - 6px); gap: 4px; }
-.jvm-controls .icon { width: 40px; height: 40px; }
-.jvm-controls .icon:hover:enabled { background: var(--rule); }
-.jvm-controls .jvm-play, .jvm-controls .jvm-play:hover:enabled { width: 46px; height: 46px; background: white; color: #11151e; }
-.jvm-controls .jvm-play:hover { transform: scale(1.06); }
-.jvm-controls input { accent-color: var(--amber); min-width: 0; flex: 1; margin-inline: 14px; height: 38px; cursor: pointer; }
-.jvm-controls span { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.jvm-controls .algo-select select { border: none; background: none; padding: 8px 24px 8px 10px; }
-.jvm-controls .algo-select svg { right: 6px; }
+.jvm-screen { touch-action: pan-y pinch-zoom; }
+.jvm-controls {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  border-top: 1px solid var(--rule); background: #090b12; padding: 15px var(--inside);
+}
+.jvm-controls button {
+  width: 112px; min-height: 44px; border-radius: 24px; font-size: 14px; font-weight: 500;
+  border: 1px solid #ffffff30; background: #ffffff08; color: #f5f7ff;
+}
+.jvm-controls button:last-child { justify-self: end; background: #f5f7ff; color: #101525; }
+.jvm-controls button:first-child:hover:enabled { background: #ffffff17; }
+.jvm-controls button:last-child:hover:enabled { background: #dce6ff; }
+.jvm-controls button svg { transition: transform .3s var(--ease); }
+.jvm-controls button:first-child:hover:enabled svg { transform: translateX(-3px); }
+.jvm-controls button:last-child:hover:enabled svg { transform: translateX(3px); }
+.jvm-controls button:active:enabled { transform: scale(.97); }
+.jvm-controls span { font-size: 14px; font-variant-numeric: tabular-nums; color: #a8b4ca; white-space: nowrap; word-spacing: .16em; }
+.jvm-controls b { color: #fff; font-weight: 500; }
+[data-motion=on] .jvm-slide-text { animation: appear .28s var(--ease); }
 .jvm-side { display: flex; flex-direction: column; padding: var(--inside); min-width: 0; }
 .jvm-caption { min-height: 161px; padding-bottom: 17px; }
 .jvm-caption h2 { font-size: clamp(22px, 1.75vw, 28px); margin-bottom: 10px; }
@@ -183,7 +193,7 @@
   .jvm-caption p { font-size: 14px; line-height: 1.55; }
   .jvm-caption h2 { margin-bottom: 6px; font-size: 21px; }
   .jvm-lines { height: 224px; }
-  .jvm-controls { padding-block: 9px; }
+  .jvm-controls { padding-block: 10px; }
   .jvm-pipeline svg { max-height: 228px; }
 }
 @media (min-width: 961px) and (max-width: 1180px) {
@@ -240,13 +250,9 @@
   .jvm-values code { padding: 2px 4px; min-width: 18px; font-size: 12px; }
   .jvm-values code small { font-size: 9px; margin-right: 3px; }
   .jvm-void, .jvm-fields > span, .jvm-heap > span, .jvm-sets { font-size: 12px; }
-  .jvm-controls { padding: 9px 5px; gap: 0; }
-  .jvm-controls .icon { width: 34px; height: 38px; }
-  .jvm-controls .jvm-play { width: 38px; }
-  .jvm-controls span { font-size: 12px; }
-  .jvm-controls input { margin-inline: 7px; }
-  .jvm-controls .algo-select select { font-size: 12px; padding-inline: 5px 17px; }
-  .jvm-controls .algo-select svg { right: 1px; }
+  .jvm-controls { padding-block: 9px; }
+  .jvm-controls button { width: 98px; gap: 6px; font-size: 13px; }
+  .jvm-controls span { font-size: 13px; }
   .jvm-side { padding: 18px 15px; }
   .jvm-caption h2 { font-size: 21px; margin-bottom: 6px; }
   .jvm-caption p { font-size: 14px; }
@@ -262,7 +268,7 @@
   .jvm-memory section { padding: 7px 5px; }
   .jvm-values code { font-size: 11px; padding: 2px 3px; }
   .jvm-sets, .jvm-void { font-size: 11px; }
-  .jvm-controls span { display: none; }
+  .jvm-controls button { width: 88px; gap: 4px; }
   .jvm-tabs { gap: 8px; }
   .jvm-tabs button { font-size: 12px; }
   .jvm-switch { text-align: left; line-height: 1.3; }

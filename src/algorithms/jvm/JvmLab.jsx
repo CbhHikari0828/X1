@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, Copy, Minus, Pause, Play, Plus, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
+import { Check, Copy, Minus, Plus } from 'lucide-react'
 import { labels } from '../labels'
 import { createLesson, phases } from './timeline'
 import Scenes from './Scenes'
+import SlideControls from './SlideControls'
 import Guide from './Guide'
 import './jvm.css'
 
@@ -68,69 +69,18 @@ function Listing({ source, steps, step, index, seek, locale }) {
   </div>
 }
 
-function Transport({ index, seek, total, speed, setSpeed, playing, toggle, locale }) {
-  const t = labels[locale]
-  const action = playing ? t.pause : index === total - 1 ? t.replay : t.play
-  return <div className="jvm-controls">
-    <button className="icon" title={t.reset} aria-label={t.reset} onClick={() => seek(0)}><RotateCcw size={17}/></button>
-    <button className="icon" title={t.previous} aria-label={t.previous} disabled={index === 0} onClick={() => seek(index - 1)}><SkipBack size={17} fill="currentColor"/></button>
-    <button className="icon jvm-play" aria-label={action} title={action} onClick={toggle}>{playing ? <Pause size={18} fill="currentColor"/> : <Play size={18} fill="currentColor"/>}</button>
-    <button className="icon" title={t.next} aria-label={t.next} disabled={index === total - 1} onClick={() => seek(index + 1)}><SkipForward size={17} fill="currentColor"/></button>
-    <input type="range" min="0" max={total - 1} value={index} aria-label={t.step}
-      aria-valuetext={index + 1 + ' / ' + total} onChange={event => seek(Number(event.target.value))}/>
-    <span>{index + 1} / {total}</span>
-    <label className="algo-select">
-      <select value={speed} onChange={event => setSpeed(Number(event.target.value))} aria-label={t.speed}>
-        {[.5, 1, 1.5, 2, 3].map(n => <option value={n} key={n}>{n}×</option>)}
-      </select>
-      <ChevronDown size={14} aria-hidden="true"/>
-    </label>
-  </div>
-}
-
 export default function JvmLab({ locale, paused }) {
   const zh = locale === 'zh'
   const [input, setInput] = useState(5)
   const [retain, setRetain] = useState(false)
   const [index, setIndex] = useState(0)
-  const [speed, setSpeed] = useState(1)
-  const [playing, setPlaying] = useState(false)
+  const stage = useRef(null)
   const player = useRef(null)
   const { steps, source } = useMemo(() => createLesson({ locale, input, retain }), [locale, input, retain])
-  const last = steps.length - 1
   const step = steps[index]
   const at = phase => steps.findIndex(item => item.phase === phase)
-  function seek(next) {
-    setPlaying(false)
-    setIndex(Math.min(last, Math.max(0, next)))
-  }
-  function toggle() {
-    if (index === last) setIndex(0)
-    setPlaying(!playing)
-  }
-  useEffect(() => {
-    if (!playing) return
-    if (index === last || document.querySelector('dialog[open]')) {
-      setPlaying(false)
-      return
-    }
-    const timer = setTimeout(() => setIndex(index + 1), (step.pc == null ? 4600 : 3200) / speed)
-    return () => clearTimeout(timer)
-  }, [index, playing, speed, last, step.pc, paused])
-  useEffect(() => {
-    const stop = () => { if (document.hidden) setPlaying(false) }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) setPlaying(false)
-    })
-    observer.observe(player.current)
-    document.addEventListener('visibilitychange', stop)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', stop)
-    }
-  }, [])
   function jump(phase) {
-    seek(at(phase))
+    setIndex(at(phase))
     player.current.scrollIntoView({ behavior: 'instant', block: 'start' })
   }
   return <article className="jvm" aria-labelledby="lab-title">
@@ -140,34 +90,36 @@ export default function JvmLab({ locale, paused }) {
       <div className="jvm-settings">
         <div className="jvm-input">
           <button disabled={input <= -5} aria-label={zh ? '减小参数' : 'Decrease argument'}
-            onClick={() => { setInput(input - 1); setPlaying(false) }}><Minus size={15}/></button>
+            onClick={() => setInput(input - 1)}><Minus size={15}/></button>
           <code>add({input})</code>
           <button disabled={input >= 5} aria-label={zh ? '增大参数' : 'Increase argument'}
-            onClick={() => { setInput(input + 1); setPlaying(false) }}><Plus size={15}/></button>
+            onClick={() => setInput(input + 1)}><Plus size={15}/></button>
         </div>
         <button role="switch" aria-checked={retain} className="jvm-switch"
-          onClick={() => { setRetain(!retain); setPlaying(false) }}>
+          onClick={() => setRetain(!retain)}>
           <i/>{zh ? '保留静态引用' : 'Keep static reference'}
         </button>
       </div>
     </div>
     <nav className="jvm-chapters" aria-label={zh ? '实验章节' : 'Experiment chapters'}>
-      {phases.map(([id, en, cn], i) => <button key={id} onClick={() => seek(at(id))}
+      {phases.map(([id, en, cn], i) => <button key={id} onClick={() => setIndex(at(id))}
         aria-current={step.phase === id ? 'step' : undefined}>
         <small>0{i + 1}</small>{zh ? cn : en}
       </button>)}
     </nav>
     <div className="jvm-player" ref={player}>
-      <div className="jvm-stage">
+      <div className="jvm-stage" ref={stage}>
         <Scenes step={step} prev={steps[index - 1]} locale={locale} paused={paused}/>
-        <Transport {...{index, seek, total:steps.length, speed, setSpeed, playing, toggle, locale}}/>
+        <SlideControls stage={stage} index={index} total={steps.length} onChange={setIndex} locale={locale}/>
       </div>
       <div className="jvm-side">
-        <div className="jvm-caption" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
-          <h2>{step.title}</h2>
-          <p>{step.text}</p>
+        <div className="jvm-caption" aria-live="polite" aria-atomic="true">
+          <div key={index} className="jvm-slide-text">
+            <h2>{step.title}</h2>
+            <p>{step.text}</p>
+          </div>
         </div>
-        <Listing key={step.phase === 'gc' ? 'gc' : 'demo'} {...{ source, steps, step, index, seek, locale }}/>
+        <Listing key={step.phase === 'gc' ? 'gc' : 'demo'} seek={setIndex} {...{ source, steps, step, index, locale }}/>
       </div>
     </div>
     <Guide locale={locale} jump={jump} input={input} retain={retain}/>
