@@ -3,7 +3,7 @@
   margin-top: clamp(58px, 6vw, 96px);
   overflow-wrap: anywhere;
 }
-.jvm-guide-reading, .jvm-guide-test {
+.jvm-guide-reading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
   gap: 28px clamp(32px, 5vw, 84px);
@@ -70,48 +70,11 @@
 }
 .jvm-guide-links a { color: var(--sub); }
 .jvm-guide-jump { color: var(--ink); margin-right: auto; }
-.jvm-guide-test { padding-top: clamp(32px, 3vw, 52px); }
-.jvm-guide-test > div { max-width: 78ch; }
-.jvm-guide-case {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 22px;
-  font-size: 15px;
-  margin-bottom: 10px;
-}
-.jvm-guide-case code { color: var(--sub); }
-.jvm-guide-test fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.jvm-guide-test legend {
-  padding: 0;
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.55;
-  letter-spacing: -.01em;
-  font-weight: 500;
-}
-.jvm-guide-test fieldset button {
-  margin: 18px 10px 0 0;
-  min-height: 44px;
-  min-width: 102px;
-  padding-inline: 18px;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  font-size: 15px;
-  font-weight: 500;
-}
-.jvm-guide-test button[aria-pressed=true] {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.jvm-guide-test [role=status] p { margin: 18px 0 6px; line-height: 1.8; color: var(--text); }
-.jvm-guide-test strong { color: var(--ink); font-weight: 600; }
 @media (hover: hover) {
   .jvm-guide summary:hover, .jvm-guide-links a:hover, .jvm-guide-jump:hover { color: var(--focus); }
-  .jvm-guide-test button[aria-pressed=false]:hover { background: var(--soft); }
 }
 @media (max-width: 840px) {
-  .jvm-guide-reading, .jvm-guide-test { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .jvm-guide-reading { border-top: 0; }
+  .jvm-guide-reading { grid-template-columns: minmax(0, 1fr); gap: 20px; border-top: 0; }
   .jvm-guide-reading h2 { margin-top: 0; }
   .jvm-guide h2 + p { margin-top: 4px; }
   .jvm-guide details:first-child { border-top: 1px solid var(--line); }
@@ -125,5 +88,4 @@
   .jvm-guide-body { padding: 0 0 18px; }
   .jvm-guide-links { gap: 0 16px; }
   .jvm-guide-links .jvm-guide-jump { width: 100%; justify-content: flex-start; }
-  .jvm-guide-test fieldset button { padding-inline: 14px; }
 }

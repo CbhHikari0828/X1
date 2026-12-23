@@ -122,6 +122,6 @@ export default function JvmLab({ locale, paused }) {
         <Listing key={step.phase === 'gc' ? 'gc' : 'demo'} seek={setIndex} {...{ source, steps, step, index, locale }}/>
       </div>
     </div>
-    <Guide locale={locale} jump={jump} input={input} retain={retain}/>
+    <Guide locale={locale} jump={jump} input={input}/>
   </article>
 }

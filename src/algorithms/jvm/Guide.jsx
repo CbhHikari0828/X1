@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowUp, ArrowUpRight, Plus } from 'lucide-react'
 import { phases } from './timeline'
 import './guide.css'
@@ -11,40 +10,7 @@ function Reading({ href, children }) {
   return <a href={href} target="_blank" rel="noreferrer">{children}<ArrowUpRight size={15} aria-hidden="true"/></a>
 }
 
-function ReachabilityCheck({ zh, input, retain, jump }) {
-  const [answer, setAnswer] = useState(null)
-  const correct = answer === retain
-  return <div className="jvm-guide-test">
-    <h2>{zh ? '随堂练习' : 'Check your understanding'}</h2>
-    <div>
-      <p className="jvm-guide-case"><code>box[0] = add({input})</code><code>saved = {retain ? 'box' : 'null'}</code></p>
-      <fieldset>
-        <legend>{zh
-          ? '假设 main 已返回，Demo 类仍存活，也没有其他引用。还能从 GC 根找到数组 #1 吗？'
-          : 'Suppose main has returned, Demo is still live and there are no other references. Can a GC root still reach array #1?'}</legend>
-        {[true, false].map(value =>
-          <button type="button" key={String(value)} aria-pressed={value === answer} onClick={() => setAnswer(value)}>
-            {value ? (zh ? '能找到' : 'Reachable') : (zh ? '找不到' : 'Unreachable')}
-          </button>
-        )}
-      </fieldset>
-      <div role="status" aria-atomic="true">
-        {answer !== null && <p>
-          <strong>{correct ? (zh ? '答对了。' : 'Correct. ') : (zh ? '再看一下引用路径。' : 'Trace the references again. ')}</strong>
-          {retain
-            ? (zh ? 'main 的栈帧虽然已经消失，Demo.saved 仍指向 #1。' : 'The main frame is gone, but Demo.saved still points to #1. ')
-            : (zh ? 'saved 为 null，持有 box 的栈帧也已消失。#1 可以被回收，实际回收时间由 JVM 决定。' : 'With saved set to null and the frame holding box gone, #1 is eligible for collection. The JVM decides when to collect it. ')}
-          {zh ? '把参数改成其他整数后，数组里的值会改变，引用路径保持不变。' : 'Changing the argument changes the array element. The reference path stays the same.'}
-        </p>}
-      </div>
-      {answer !== null && <button type="button" className="jvm-guide-jump" onClick={() => jump('gc')}>
-        <ArrowUp size={16} aria-hidden="true"/>{zh ? '查看标记过程' : 'Trace the marking steps'}
-      </button>}
-    </div>
-  </div>
-}
-
-export default function Guide({ locale, jump, input, retain }) {
+export default function Guide({ locale, jump, input }) {
   const zh = locale === 'zh'
   const result = input + 2
   const chapters = {
@@ -185,6 +151,5 @@ export default function Guide({ locale, jump, input, retain }) {
         })}
       </div>
     </div>
-    <ReachabilityCheck key={input + '/' + retain} {...{ zh, input, retain, jump }}/>
   </div>
 }
