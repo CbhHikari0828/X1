@@ -62,16 +62,21 @@ test('a pressed drag leads hover, then opens into a small, damped release', () =
 })
 
 test('a sharp flick releases the old cluster in place before gathering again', () => {
-  const globe = createGlobeMotion()
-  globe.follow(0.18, 0.3)
-  const held = Array.from({ length: 90 }, () => frame(globe)).at(-1)
-  globe.follow(0.87, 0.7, true)
-  const path = Array.from({ length: 100 }, () => frame(globe))
-  assert.ok(path[1].handX > 0.5 && path[1].gather > 0.7)
-  assert.ok(Math.hypot(path[1].focusX - held.focusX, path[1].focusY - held.focusY) < 5)
-  assert.ok(path[10].gather < 0.12)
-  assert.ok(Math.abs(path.at(-1).focusX - 0.87 * 1440) < 1)
-  assert.ok(path.at(-1).gather > 0.98)
+  for (const hz of [30, 60, 120, 144]) {
+    const globe = createGlobeMotion()
+    const run = () => Array.from({ length: hz }, () => frame(globe, 1 / hz))
+    globe.follow(0.18, 0.3)
+    const held = run().at(-1)
+    globe.follow(0.87, 0.7, true)
+    const path = run()
+    assert.ok(path[0].handX > 0.5 && path[0].gather > 0.7)
+    const release = path[Math.floor(hz / 10) - 1]
+    assert.ok(release.gather > 0.25)
+    assert.ok(Math.hypot(release.focusX - held.focusX, release.focusY - held.focusY) < 5)
+    assert.ok(path[Math.floor(hz / 6)].gather < 0.12)
+    assert.ok(Math.abs(path.at(-1).focusX - 0.87 * 1440) < 1)
+    assert.ok(path.at(-1).gather > 0.98)
+  }
 })
 
 test('a flick has a small overshoot, then the rim and spread settle', () => {

@@ -1,6 +1,8 @@
 export const labels = {
   en: {
     back: 'Back to experiments',
+    present: 'Present',
+    exitPresentation: 'Exit presentation',
     tools: 'Back to all tools',
     intro: 'Explore algorithms step by step with interactive diagrams and code.',
     search: 'Search experiments',
@@ -43,6 +45,8 @@ export const labels = {
   },
   zh: {
     back: '返回实验目录',
+    present: '全屏演示',
+    exitPresentation: '退出演示',
     tools: '返回全部工具',
     intro: '跟着交互图示和代码，一步步看懂算法。',
     search: '搜索实验',

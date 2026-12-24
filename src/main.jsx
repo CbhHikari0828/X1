@@ -1,5 +1,4 @@
 import { StrictMode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDown, ArrowRight, ArrowUpRight, ArrowUp, ChevronDown, Code2, Globe, History, LayoutGrid,
@@ -14,6 +13,7 @@ import ToolArt from './ToolArt'
 import ToolPanel from './ToolPanel'
 import { toolsByLocale } from './tools'
 import { strings } from './strings'
+import { changeView } from './transitions'
 import Lab from './algorithms/Lab'
 import { findLessons, lessonHash, lessons } from './algorithms/registry'
 import './style.css'
@@ -56,11 +56,19 @@ function Header({ open }) {
   const header = useRef(null)
   const menuTrigger = useRef(null)
   const allTrigger = useRef(null)
-  function toggleTheme() {
-    const theme = dark ? 'light' : 'dark'
-    document.documentElement.dataset.theme = theme
-    try { localStorage.setItem('newfac.theme', theme) } catch { /* private browsing */ }
-    setDark(!dark)
+  function toggleTheme(event) {
+    const root = document.documentElement
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
+    const x = left + width / 2, y = top + height / 2
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    root.style.setProperty('--theme-origin', `${x}px ${y}px`)
+    root.style.setProperty('--theme-radius', radius + 'px')
+    changeView('theme', () => {
+      const theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      root.dataset.theme = theme
+      try { localStorage.setItem('newfac.theme', theme) } catch { /* private browsing */ }
+      setDark(theme === 'dark')
+    })
   }
   useEffect(() => {
     function closeOutside(event) {
@@ -74,7 +82,7 @@ function Header({ open }) {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        if (!document.querySelector('dialog[open]')) {
+        if (!document.querySelector('dialog[open], .lab-detail.presenting')) {
           setMenu('')
           open('search')
         }
@@ -139,7 +147,6 @@ function Hero({ open, paused, hidden }) {
   return <section className="hero" aria-labelledby="headline">
     <ParticleField paused={paused || hidden} />
     <div className={entering ? 'intro entering' : 'intro'}>
-      <Brand />
       <h1 id="headline" aria-label={t.headline}>
         {parts.map((part, index) => part.trim() === '' ? part :
           <span aria-hidden="true" key={index} style={{ '--order': index }}>{part}</span>)}
@@ -177,8 +184,13 @@ function Directory({ open, favorites, favorite, paused }) {
 
   function changeLayout(next) {
     if (list === next) return
-    if (paused || !document.startViewTransition) return setList(next)
-    document.startViewTransition(() => flushSync(() => setList(next)))
+    changeView('layout', () => setList(next))
+  }
+
+  function launch(event, id) {
+    const cover = event.currentTarget.closest('.card').querySelector('.tool-scene')
+    if (!cover) return open(id)
+    changeView('cover', () => open(id), cover)
   }
 
   return <section ref={directory} className="directory wrap" id="tools" aria-labelledby="tool-heading">
@@ -194,18 +206,17 @@ function Directory({ open, favorites, favorite, paused }) {
         const active = favorites.includes(tool.id)
         return <article key={tool.id} className={'card ' + tool.id}
           onAnimationEnd={e => { if (e.animationName === 'settle') e.currentTarget.dataset.revealed = '' }}
-          style={{ '--order': index, viewTransitionName: 'tool-' + tool.id }}>
-          {!list && <ToolScene id={tool.id} paused={paused} />}
-          <ToolArt id={tool.id} />
+          style={{ '--order': index, '--card-name': 'tool-' + tool.id }}>
+          {list ? <ToolArt id={tool.id} /> : <ToolScene id={tool.id} paused={paused} />}
           <div className="tool-label">
-            <h3><button className="card-link" onClick={() => open(tool.id)}>{tool.name}</button></h3>
+            <h3><button className="card-link" onClick={event => launch(event, tool.id)}>{tool.name}</button></h3>
             <p>{tool.description}</p>
           </div>
           {tool.id !== 'algorithms' && <button className="icon star" aria-label={active ? t.removeFavorite(tool.name) : t.addFavorite(tool.name)}
             aria-pressed={active} onClick={() => favorite(tool.id)}>
             <Star size={20} fill={active ? 'currentColor' : 'none'} />
           </button>}
-          <ArrowUpRight className="arrow" size={23} />
+          <ArrowUpRight className="arrow" size={23} aria-hidden="true" />
         </article>
       })}
     </div>
@@ -316,12 +327,17 @@ function App() {
 
   useEffect(() => {
     function navigate() {
-      setHash(location.hash)
-      setPanel('')
+      const target = location.hash
+      function update() {
+        setHash(target)
+        setPanel('')
+      }
+      if (lab || target.startsWith('#algorithms')) changeView('page', update)
+      else update()
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
-  }, [])
+  }, [lab])
   const [favorites, setFavorites] = usePreference('favorites', [])
   const [recent, setRecent] = usePreference('recent', [])
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -351,15 +367,15 @@ function App() {
     // Direct links have no parent page in this tab.
     if (history.state?.from === target) return history.back()
     history.replaceState(null, '', target)
-    setHash(target)
+    changeView('page', () => setHash(target))
   }
-  const switchLanguage = () => setLocale(locale === 'en' ? 'zh' : 'en')
+  const switchLanguage = () => changeView('language', () => setLocale(current => current === 'zh' ? 'en' : 'zh'))
   return <Site.Provider value={{ t, locale, tools, getTool, switchLanguage }}>
     <div data-motion={paused ? 'off' : 'on'}>
       {!lab && <a className="skip" href="#tools">{t.skip}</a>}
       <Header open={open} />
       {lab ? <Lab name={getTool('algorithms').name} lesson={lesson} locale={locale} paused={paused || !!panel}
-        onSelect={item => open('algorithms', item)} onBack={backFromLab}/> :
+        onSelect={item => changeView('page', () => open('algorithms', item))} onBack={backFromLab}/> :
         <main>
           <Hero open={open} paused={paused} hidden={!!panel} />
           <Directory open={open} favorites={favorites} favorite={favorite} paused={paused || !!panel} />

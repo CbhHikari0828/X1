@@ -47,7 +47,7 @@ export default function SlideControls({ stage, index, total, onChange, locale })
     <button type="button" aria-keyshortcuts="ArrowLeft PageUp" disabled={index === 0} onClick={() => onChange(index - 1)}>
       <ArrowLeft size={17} aria-hidden="true"/>{zh ? '上一张' : 'Previous'}
     </button>
-    <span aria-live="polite" aria-atomic="true"><b>{index + 1}</b> / {total}</span>
+    <span aria-live="polite" aria-atomic="true"><b key={index}>{index + 1}</b> / {total}</span>
     <button type="button" aria-keyshortcuts="ArrowRight PageDown" disabled={index === total - 1} onClick={() => onChange(index + 1)}>
       {zh ? '下一张' : 'Next'}<ArrowRight size={17} aria-hidden="true"/>
     </button>

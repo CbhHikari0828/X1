@@ -1,4 +1,5 @@
 import { trace } from './trace.js'
+import { slideFocus } from './focus.js'
 
 export const phases = [
   ['load', 'Compile & load', '编译与加载'],
@@ -131,5 +132,6 @@ function compilation(zh) {
 export function createLesson(options) {
   const zh = options.locale === 'zh'
   const { source, steps } = trace(options)
-  return { source, steps: [...startup(zh), ...steps, ...collect(zh, steps.at(-1)), ...compilation(zh)] }
+  const slides = [...startup(zh), ...steps, ...collect(zh, steps.at(-1)), ...compilation(zh)]
+  return { source, steps: slides.map((step, i) => ({ ...step, focus: slideFocus(step, slides[i - 1], zh) })) }
 }

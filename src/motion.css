@@ -16,11 +16,10 @@
 @keyframes turn-back { from { transform: rotate(-110deg); } }
 @keyframes drift-up { from { transform: translateY(15px); opacity: 0; } }
 
-.entering .brand { animation: appear .6s var(--ease) backwards; }
-.entering h1 span { animation: reveal-letter .65s var(--ease) calc(.07s + var(--order) * .032s) backwards; }
-.entering p { animation: appear .62s .24s var(--ease) backwards; }
-.entering .hero-actions > * { animation: appear .63s .32s var(--ease) backwards; }
-[data-motion=on] .directory.is-visible .card:not([data-revealed]) { animation: settle .9s var(--ease) calc(.08s + var(--order) * .105s) backwards; }
+.entering h1 span { animation: reveal-letter .62s var(--ease) calc(var(--order) * .032s) backwards; }
+.entering p { animation: appear .6s .18s var(--ease) backwards; }
+.entering .hero-actions > * { animation: appear .6s .25s var(--ease) backwards; }
+[data-motion=on] .directory.is-visible .card:not([data-revealed]) { animation: settle .68s var(--ease) calc(.04s + var(--order) * .075s) backwards; }
 [data-motion=on] dialog[open] { animation: expand .38s var(--ease); }
 [data-motion=on] dialog::backdrop { animation: dim .25s ease-out; }
 [data-motion=on] .links > div { animation: drift-up .38s .065s var(--ease) backwards; }
@@ -32,14 +31,49 @@
   [data-motion=on] .intro { animation: scroll-away linear both; animation-timeline: scroll(root); animation-range: 0 70svh; }
 }
 .hero-actions .pill { transition: transform .36s var(--ease), box-shadow .36s, background-color .25s; }
+[data-motion=on] :is(.pill,.icon,.theme,.search-trigger,.locale-switch,.switcher button,.jvm-controls button,.present-toggle) {
+  transition: scale .32s cubic-bezier(.25, 1.55, .5, 1), transform .3s var(--ease), color .2s, background-color .2s, box-shadow .3s, border-color .2s;
+}
+[data-motion=on] :is(.pill,.icon,.theme,.search-trigger,.locale-switch,.switcher button,.jvm-controls button,.present-toggle):active:not(:disabled) {
+  scale: .955;
+  transition-duration: .09s;
+}
 .arrow-window { display: flex; overflow: hidden; }
 .desktop-nav > button { position: relative; }
 .desktop-nav > button::after { content: ""; position: absolute; inset: auto 0 3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .38s var(--ease); }
 @media (hover:hover) {
   [data-motion=on] .desktop-nav > button:is(:hover, [aria-expanded=true])::after { transform: scaleX(1); transform-origin: left; }
   [data-motion=on] .hero-actions .pill:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #10131c16; }
-  [data-motion=on] .hero-actions .pill:active { transform: scale(.96); }
   [data-motion=on] .explore:hover svg { animation: drop-arrow .55s ease-in-out; transform: none; }
   [data-motion=on] .hero-actions button:hover svg { animation: turn-back .53s var(--ease); }
 }
-::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.23, 1, .32, 1); }
+[data-transition=layout] .card { view-transition-name: var(--card-name); }
+[data-transition=layout]::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--ease); }
+
+/* The selected canvas becomes the dialog, or the warm wave over the lab. */
+[data-transition=cover] :is(dialog[open], .lab-wave) { view-transition-name: cover; }
+[data-transition=cover] [data-motion=on] dialog[open] { animation: none; }
+[data-transition=cover]::view-transition-group(cover) { animation-duration: .42s; animation-timing-function: var(--ease); }
+[data-transition=cover]::view-transition-image-pair(cover) { overflow: clip; border-radius: 24px; }
+[data-transition=cover]::view-transition-old(cover) { height: 100%; object-fit: cover; }
+[data-transition=cover]::view-transition-new(cover) { height: 100%; animation-duration: .26s; }
+[data-transition=cover]::view-transition-group(root) { animation-duration: .25s; }
+[data-transition=page] header { view-transition-name: topbar; }
+[data-transition=page]::view-transition-group(root) { animation-duration: .22s; }
+[data-transition=page]::view-transition-old(root) { animation: dim .16s ease-in reverse both; mix-blend-mode: normal; }
+[data-transition=page]::view-transition-new(root) { animation: appear .32s var(--ease) both; mix-blend-mode: normal; }
+
+@keyframes reveal-theme {
+  from { clip-path: circle(0 at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
+[data-transition=theme]::view-transition-old(root), [data-transition=theme]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-transition=theme]::view-transition-new(root) { animation: reveal-theme .52s cubic-bezier(.42,0,.14,1) both; }
+[data-transition=language]::view-transition-group(root) { animation-duration: .22s; }
+[data-transition=language] .intro { view-transition-name: headline; }
+[data-transition=language]::view-transition-group(headline) { animation-duration: .29s; animation-timing-function: var(--ease); }
+[data-transition=language]::view-transition-old(headline),
+[data-transition=language]::view-transition-new(headline) { height: 100%; object-fit: contain; }

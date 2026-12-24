@@ -5,6 +5,7 @@ export const toolMessages = {
   en: {
     removeFile: 'Remove file',
     chooseFile: 'Choose a file or drop it here',
+    dropFile: 'Release to select the file',
     audioTypes: 'MP3, WAV, MP4 and more · Up to 150 MB and 30 minutes',
     wordTypes: 'DOCX · Up to 30 MB',
     copy: 'Copy',
@@ -24,6 +25,7 @@ export const toolMessages = {
     serviceUnavailable: 'Can’t reach the extraction service. Make sure the local server is running.',
     toolUnavailable: 'Couldn’t load this tool. Refresh the page and try again.',
     ready: 'Your document is ready',
+    pageCount: count => count === 1 ? '1 page' : `${count} pages`,
     printHelp: 'In the print dialog, choose “Save as PDF” as the destination. Check the layout before saving.',
     preview: 'Open print preview',
     url: 'Web address',
@@ -57,6 +59,7 @@ export const toolMessages = {
   zh: {
     removeFile: '移除文件',
     chooseFile: '点击选择文件，或拖到这里',
+    dropFile: '松开即可选择文件',
     audioTypes: 'MP3、WAV、MP4 等，限 150 MB 和 30 分钟',
     wordTypes: '支持 DOCX 格式，最大 30 MB',
     copy: '复制',
@@ -76,6 +79,7 @@ export const toolMessages = {
     serviceUnavailable: '无法连接网页采集服务，请检查本机服务是否已启动。',
     toolUnavailable: '加载工具失败，请刷新后重试。',
     ready: '文档已准备好',
+    pageCount: count => `共 ${count} 页`,
     printHelp: '在打印预览的目标打印机中选择「另存为 PDF」，检查排版后保存。',
     preview: '打开打印预览',
     url: '网页地址',

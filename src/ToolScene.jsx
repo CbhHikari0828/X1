@@ -1,11 +1,12 @@
 import MotionCanvas from './MotionCanvas'
+import { spring } from './globeMotion'
 
 const tau = 2 * Math.PI
 const { sin, cos, abs } = Math
 
 // Each scene uses a common 400 x 280 coordinate space and additive light.
-function pages(ctx, t, focus) {
-  const tilt = 0.7 + 0.19 * sin(t * 0.83)
+function pages(ctx, t, focus, pan, pitch) {
+  const tilt = 0.7 + 0.19 * sin(t * 0.83) + pan * 0.36
   const a = cos(tilt)
   const b = sin(tilt)
   for (let layer = 0; layer < 3; layer++) {
@@ -22,14 +23,16 @@ function pages(ctx, t, focus) {
         const light = 0.5 + 0.5 * sin(6 * u + 4 * v - t * 2.3)
         const y = lift + fold * (0.58 + u) + light * 7
         ctx.globalAlpha = edge ? 0.92 : 0.2 + 0.48 * light
-        const size = edge ? 2 : 1 + 0.65 * light
-        ctx.fillRect(x * a - z * b, y + (x * b + z * a) * 0.45, size, size)
+        const depth = x * b + z * a
+        const perspective = 1 / (1 - depth * 0.00065 * focus)
+        const size = (edge ? 2 : 1 + 0.65 * light) * perspective
+        ctx.fillRect((x * a - z * b) * perspective, (y + depth * (0.45 - pitch * 0.15)) * perspective, size, size)
       }
     }
   }
 }
 
-function waveform(ctx, t, focus) {
+function waveform(ctx, t, focus, pan, pitch) {
   const ink = ctx.createLinearGradient(-185, 0, 185, 0)
   ink.addColorStop(0, '#4098ff')
   ink.addColorStop(0.32, '#7145ff')
@@ -40,23 +43,23 @@ function waveform(ctx, t, focus) {
     const u = i / 66
     const wave = (1 - u * u) ** 2
     const amplitude = (65 + 7 * focus) * wave
-    const phase = u * 7.7 - t * 1.93
+    const phase = u * 7.7 - t * 1.93 - pan * 0.58
     for (let j = 0; j < 35; j++) {
       const v = j / 34
       const offset = 4.6 * v * sin(t * 0.94 + 2 * u)
       const y = amplitude * (sin(phase + offset) + 0.34 * sin(3 * u + 5 * v + t))
       const size = 1.1 + 0.86 * abs(v - 0.5)
       ctx.globalAlpha = (1 - abs(u) ** 4) * (0.31 + 0.5 * v)
-      ctx.fillRect(u * 198, y + (v - 0.5) * 33, size, size)
+      ctx.fillRect(u * 198 + (v - 0.5) * pan * 32, y + (v - 0.5) * (33 + pitch * 24), size, size)
     }
   }
 }
 
-function globe(ctx, t, focus) {
-  const tilt = -0.34 + 0.12 * sin(t * 0.74)
+function globe(ctx, t, focus, pan, pitch) {
+  const tilt = -0.34 + 0.12 * sin(t * 0.74) + pan * 0.25
   ctx.rotate(tilt)
-  const angle = t * 0.53
-  const longitude = 0.36 + sin(t * 0.9) * 0.17
+  const angle = t * 0.53 - pan * 0.75
+  const longitude = 0.36 + sin(t * 0.9) * 0.17 + pitch * 0.48
   const a = cos(longitude)
   const b = sin(longitude)
   const radius = 86
@@ -81,7 +84,7 @@ function globe(ctx, t, focus) {
   for (let i = 0; i < 210; i++) {
     const phi = i / 210 * tau - t * 1.23
     const x = (126 + focus * 12) * cos(phi)
-    const y = sin(phi) * 31
+    const y = sin(phi) * (31 + pitch * 23)
     if (y < 0 && x * x + y * y < radius ** 2) continue
     ctx.globalAlpha = 0.2 + 0.8 * (1 - i / 210) ** 6
     ctx.fillStyle = '#8cffe0'
@@ -96,7 +99,7 @@ function globe(ctx, t, focus) {
   }
 }
 
-function tree(ctx, t, focus) {
+function tree(ctx, t, focus, pan, pitch) {
   const nodes = []
   const colors = ['#ffbb38', '#ff7926', '#ff5249']
   // A pulse reaches each level just as the next pair of branches lights up.
@@ -106,8 +109,8 @@ function tree(ctx, t, focus) {
     const pulse = (0.5 + 0.5 * cos(phase)) ** 5
     const r = (25 - 5 * level) * (1 + 0.1 * pulse)
     for (let i = 0; i < count; i++) {
-      const x = ((i + 0.5) / count - 0.5) * (300 + 14 * focus) + 6 * sin(t + i)
-      const y = (level - 1) * 76 + 5 * sin(t * 1.3 + i + level)
+      const x = ((i + 0.5) / count - 0.5) * (300 + 14 * focus) + 6 * sin(t + i) + (1 - level) * pan * 21
+      const y = (level - 1) * (76 - pitch * 8) + 5 * sin(t * 1.3 + i + level)
       if (level > 0) {
         const parent = nodes[Math.floor((nodes.length - 1) / 2)]
         ctx.fillStyle = colors[level - 1]
@@ -139,7 +142,7 @@ function tree(ctx, t, focus) {
       for (let j = 0; j < points; j++) {
         const v = 1 - 2 * j / points
         const ring = Math.sqrt(1 - v * v)
-        const phi = j * 2.399963 + t + i
+        const phi = j * 2.399963 + t + i - pan * 0.65
         const depth = ring * sin(phi)
         ctx.globalAlpha = depth > 0 ? 0.6 + 0.4 * depth : 0.18
         ctx.fillRect(x + r * ring * cos(phi), y + r * v, 1.6, 1.6)
@@ -159,16 +162,23 @@ function makeScene(canvas, ctx) {
   const card = canvas.closest('.card')
   const [render, accent] = art[canvas.dataset.tool]
   let w, h, scale, halo, clock = 0
-  let x = 0, y = 0, tx = 0, ty = 0, focus = 0, target = 0
+  const pan = spring(0), pitch = spring(0), approach = spring(0)
+  let tx = 0, ty = 0, target = 0
   function point(event) {
-    const b = card.getBoundingClientRect()
+    if (event.pointerType === 'touch') return
+    const b = canvas.getBoundingClientRect()
     tx = (event.clientX - b.left) / b.width - 0.5
-    ty = (event.clientY - b.top) / b.height - 0.5
+    ty = Math.min(0.5, (event.clientY - b.top) / b.height - 0.5)
     target = 1
   }
   function leave() { tx = ty = target = 0 }
-  card.addEventListener('pointermove', point)
-  card.addEventListener('pointerleave', leave)
+  const events = new AbortController()
+  const options = { signal: events.signal, passive: true }
+  card.addEventListener('pointerenter', point, options)
+  card.addEventListener('pointermove', point, options)
+  card.addEventListener('pointerleave', leave, options)
+  card.addEventListener('pointercancel', leave, options)
+  window.addEventListener('blur', leave, options)
   return {
     resize(width, height) {
       w = width
@@ -181,11 +191,10 @@ function makeScene(canvas, ctx) {
     },
     draw(time, dt) {
       if (!w) return
-      const ease = 1 - Math.exp(-dt * 6)
-      x += (tx - x) * ease
-      y += (ty - y) * ease
-      focus += (target - focus) * ease
-      clock += dt * (1 + focus * 0.77)
+      const x = pan.advance(tx, dt, 14, 0.9)
+      const y = pitch.advance(ty, dt, 14, 0.9)
+      const focus = approach.advance(target, dt, 11.5, 0.88)
+      clock += dt * (1 + focus * 0.45)
       const t = clock + 0.5
       ctx.clearRect(0, 0, w, h)
       ctx.save()
@@ -199,19 +208,16 @@ function makeScene(canvas, ctx) {
         ctx.globalAlpha = 0.23 + 0.18 * sin(i + t * 1.7)
         ctx.fillRect(u - x * 14, v - y * 10, 1.2, 1.2)
       }
-      ctx.translate(x * 32, y * 20)
-      const zoom = 1 + focus * 0.105 - 0.33 * Math.max(0, 1 - time) ** 3
+      ctx.translate(x * 20, y * 14)
+      const zoom = 1 + focus * 0.095 - 0.33 * Math.max(0, 1 - time) ** 3
       ctx.scale(zoom, zoom)
       ctx.fillStyle = halo
       ctx.globalAlpha = 0.68 + 0.32 * focus
       ctx.fillRect(-158, -158, 316, 316)
-      render(ctx, t, focus)
+      render(ctx, t, focus, x, y)
       ctx.restore()
     },
-    dispose() {
-      card.removeEventListener('pointermove', point)
-      card.removeEventListener('pointerleave', leave)
-    },
+    dispose: () => events.abort(),
   }
 }
 

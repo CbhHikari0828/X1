@@ -43,7 +43,7 @@
 .jvm-display { justify-content: space-between; }
 .jvm-display span { color: #ced6e8; gap: 10px; font-size: 15px; font-weight: 500; }
 .jvm-display svg, .jvm-monitor svg { color: var(--amber); }
-.jvm-display code { font: 500 14px var(--font-ui); background: #ffb14315; color: var(--amber); border-radius: 22px; padding: 6px 14px; }
+.jvm-display code { font: 500 14px var(--font-ui); color: #ced6e8; }
 .jvm-monitor { gap: 10px; color: #d8e2fb; font-size: 16px; min-width: 0; }
 .jvm-monitor code { overflow-wrap: anywhere; }
 .jvm-monitor span { margin-left: auto; color: #aebacf; font-size: 13px; white-space: nowrap; }
@@ -65,12 +65,16 @@
 .jvm-controls button:last-child:hover:enabled svg { transform: translateX(3px); }
 .jvm-controls button:active:enabled { transform: scale(.97); }
 .jvm-controls span { font-size: 14px; font-variant-numeric: tabular-nums; color: #a8b4ca; white-space: nowrap; word-spacing: .16em; }
-.jvm-controls b { color: #fff; font-weight: 500; }
-[data-motion=on] .jvm-slide-text { animation: appear .28s var(--ease); }
+.jvm-controls b { display: inline-block; color: #fff; font-weight: 500; }
+[data-motion=on] :is(.jvm-slide-text, .jvm-controls b, .jvm-display, .jvm-chapters button[aria-current]) {
+  animation: jvm-present .32s var(--ease);
+}
+[data-motion=on] :is(.jvm-pipeline, .jvm-memory, .jvm-graph, .jvm-tiers) { animation: jvm-present .4s var(--ease); }
+@keyframes jvm-present { from { opacity: .45; transform: translateY(6px); } }
 .jvm-side { display: flex; flex-direction: column; padding: var(--inside); min-width: 0; }
 .jvm-caption { min-height: 161px; padding-bottom: 17px; }
 .jvm-caption h2 { font-size: clamp(22px, 1.75vw, 28px); margin-bottom: 10px; }
-.jvm-caption p { font-size: 15px; color: var(--text); line-height: 1.68; text-wrap: pretty; }
+.jvm-caption p { font-size: 15px; color: var(--text); line-height: 1.68; text-wrap: balance; }
 .jvm-listing { margin-top: auto; }
 .jvm-tabs { border-top: 1px solid var(--line); gap: 18px; position: relative; }
 .jvm-tabs button { height: 50px; font-size: 14px; color: var(--sub); font-weight: 500; }
@@ -94,7 +98,15 @@
 .jvm-lines button:focus-visible { outline-offset: -3px; }
 .jvm-lines button span { color: var(--sub); }
 .jvm-lines button:hover { background: var(--hover); }
-.jvm-lines .current { border-color: var(--focus); color: var(--ink); background: color-mix(in srgb, var(--focus) 13%, transparent); }
+.jvm-lines .current { border-color: #f2a42d; color: var(--ink); background: #ffb62e24; }
+.jvm-side mark, .jvm-before mark {
+  color: #301e08; background: #ffda91; border-radius: .28em; padding: .08em .13em;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.jvm-before mark { padding-inline: .3em; }
+.jvm-lines mark { padding-inline: 0; box-shadow: 0 0 0 1px #ffda91; }
+[data-motion=on] .jvm-side mark { animation: jvm-emphasize .65s ease-out; }
+@keyframes jvm-emphasize { from { background: var(--amber); } }
 
 /* Class loading and HotSpot */
 .jvm-pipeline { margin-inline: -2%; }
@@ -144,7 +156,7 @@
 .jvm-fields { margin-bottom: var(--gap); }
 .jvm-fields > span, .jvm-heap > span { color: #afbdd4; font-size: 13px; }
 .jvm-fields > div, .jvm-object > div { justify-content: space-between; font-size: 16px; margin-top: 8px; }
-.jvm-fields > div code:last-child { color: var(--amber); border-radius: 6px; padding-inline: 5px; }
+.jvm-fields > div code:last-child { border-radius: 6px; padding-inline: 5px; }
 .jvm-shared .jvm-heap { position: relative; background: #0b292b; border-color: #2a8074; }
 .jvm-heap.linked::before, .jvm-heap.kept::after { content: ''; position: absolute; background: var(--mint); box-shadow: 0 0 9px #71edcf55; }
 .jvm-heap.linked::before { width: 17.75%; height: 2px; top: 57%; right: 100%; }
@@ -152,12 +164,20 @@
 .jvm-object { margin-top: 6px; color: var(--mint); }
 .jvm-object > div { color: #d1e2e4; font: 14px var(--font-code); }
 .jvm-object div code { font-size: 17px; color: var(--mint); }
+.jvm-fields > div:has([data-focus]), .jvm-object > div:has([data-focus]) {
+  color: #ffcf86; background: #ffb23b20; outline: 1px solid #ffb23b78; outline-offset: 3px; border-radius: 4px;
+}
+.jvm-screen [data-focus] {
+  color: #221704; background: var(--amber); border-radius: 6px; box-shadow: 0 0 15px #ffc26424;
+}
+.jvm-values [data-focus] small { color: #5f3b04; }
+.jvm-monitor b[data-focus], .jvm-object > code[data-focus] { box-shadow: 0 0 0 3px var(--amber); }
 .jvm-void { display: grid; place-items: center; flex: 1; font-size: 14px; color: #a1b2c9; min-height: 65px; border-radius: 16px; }
 .jvm-stack .jvm-void { border: 1px dashed var(--rule); }
 .jvm-values code, .jvm-fields code:last-child, .jvm-object, .jvm-object div code, .jvm-frame, .jvm-monitor code {
   animation: jvm-in .42s var(--ease);
 }
-@keyframes jvm-in { from { opacity: .35; transform: translateY(-9px); } }
+@keyframes jvm-in { from { opacity: .5; transform: translateY(-4px); } }
 
 /* Tracing collection */
 .jvm-graph svg { width: 100%; max-height: 282px; display: block; text-anchor: middle; }
@@ -169,8 +189,8 @@
 .jvm-graph text { font-family: var(--font-ui); }
 .jvm-graph g { transition: color .4s; }
 .jvm-edge { stroke-dasharray: 7 5; animation: jvm-wire 5s linear infinite; }
-.jvm-frontier { animation: jvm-pulse 1.5s ease-in-out infinite alternate; }
-@keyframes jvm-pulse { to { opacity: .1; } }
+.jvm-ring { stroke-width: 2; opacity: .9; animation: jvm-ring .44s var(--ease); }
+@keyframes jvm-ring { from { opacity: 0; transform: scale(.86); } }
 .jvm-sets { justify-content: space-around; margin-top: 12px; font-size: 13px; color: #b3bed2; text-align: center; }
 .jvm-sets b { font-weight: 500; color: var(--mint); display: block; }
 .jvm-sets span:last-child b { color: #ff9f9f; }

@@ -1,13 +1,69 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, Search } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, Maximize, Minimize, Search } from 'lucide-react'
 import Algorithms from './Algorithms'
 import LabWave from './LabWave'
 import LessonArt from './LessonArt'
 import { labels } from './labels'
 import { findLessons, lessonHash, topics } from './registry'
 import './lab.css'
+import './presentation.css'
 
 const pageSize = 20
+
+function LessonPage({ lesson, locale, paused, back, title }) {
+  const page = useRef(null)
+  const toggle = useRef(null)
+  const returnY = useRef(null)
+  const [presenting, setPresenting] = useState(false)
+  const label = labels[locale][presenting ? 'exitPresentation' : 'present']
+
+  function exitPresentation() {
+    if (document.fullscreenElement === page.current) document.exitFullscreen().catch(() => setPresenting(false))
+    else setPresenting(false)
+  }
+
+  useLayoutEffect(() => {
+    if (!presenting) {
+      if (returnY.current !== null) window.scrollTo({ top: returnY.current, behavior: 'instant' })
+      return
+    }
+    const el = page.current
+    el.scrollTop = 0
+    toggle.current.focus({ preventScroll: true })
+    function onChange() {
+      if (document.fullscreenElement !== el) setPresenting(false)
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') exitPresentation()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [presenting])
+
+  function togglePresentation() {
+    if (presenting) return exitPresentation()
+    returnY.current = window.scrollY
+    setPresenting(true)
+    // Embedded browsers can deny native fullscreen. Keep the in-page layout there.
+    page.current.requestFullscreen?.().catch(() => {})
+  }
+
+  return <main ref={page} className={'wrap lab-detail' + (presenting ? ' presenting' : '')}>
+    <div className="lab-heading">
+      {back}
+      <button ref={toggle} className="present-toggle" onClick={togglePresentation} aria-label={label} title={label}>
+        {presenting ? <Minimize size={17} aria-hidden="true"/> : <Maximize size={17} aria-hidden="true"/>}
+        <span>{label}</span>
+      </button>
+      <h1 ref={title} tabIndex={-1} id="lab-title">{lesson.title[locale]}</h1>
+    </div>
+    <Algorithms lesson={lesson} locale={locale} paused={paused}/>
+  </main>
+}
 
 export default function Lab({ lesson, locale, name, paused, onSelect, onBack }) {
   const t = labels[locale]
@@ -29,11 +85,7 @@ export default function Lab({ lesson, locale, name, paused, onSelect, onBack }) 
     <ArrowLeft size={18} aria-hidden="true"/>{lesson ? t.back : t.tools}
   </button>
 
-  if (lesson) return <main className="wrap lab-detail" key={lesson.id}>
-    {back}
-    <h1 ref={title} tabIndex={-1} id="lab-title">{lesson.title[locale]}</h1>
-    <Algorithms lesson={lesson} locale={locale} paused={paused}/>
-  </main>
+  if (lesson) return <LessonPage key={lesson.id} {...{ lesson, locale, paused, back, title }}/>
 
   const matches = findLessons(query, topic)
   function filter(text, category) {

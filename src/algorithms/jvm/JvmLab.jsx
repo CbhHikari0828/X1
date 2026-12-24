@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Minus, Plus } from 'lucide-react'
 import { labels } from '../labels'
 import { createLesson, phases } from './timeline'
@@ -6,6 +6,18 @@ import Scenes from './Scenes'
 import SlideControls from './SlideControls'
 import Guide from './Guide'
 import './jvm.css'
+
+function syntax(line) {
+  return line.split(/(\b(?:int|public|static|class|return|new|null|void|while|for|if|in)\b)/g)
+    .map((token, j) => j % 2 ? <b key={j}>{token}</b> : token)
+}
+
+function Highlight({ text, term, code }) {
+  const start = term ? text.indexOf(term) : -1
+  const format = value => code ? syntax(value) : value
+  if (start < 0) return format(text)
+  return <>{format(text.slice(0, start))}<mark>{term}</mark>{format(text.slice(start + term.length))}</>
+}
 
 function Listing({ source, steps, step, index, seek, locale }) {
   const zh = locale === 'zh'
@@ -18,18 +30,28 @@ function Listing({ source, steps, step, index, seek, locale }) {
   const disassembly = instructions.map(s => s.method + ' @' + s.pc + '  ' + s.op).join('\n')
   const gc = mode === 'gc'
   const text = bytes ? disassembly : gc ? step.algorithm : source
+  const showRoot = step.phase === 'gc' && !gc
+  const currentLine = showRoot ? 12 : step.line
+  const term = showRoot ? 'saved' : step.focus.source
   const options = [
     ['source', 'Demo.java'],
     ['bytes', zh ? '字节码' : 'Bytecode'],
     ...(step.phase === 'gc' ? [['gc', zh ? '回收伪代码' : 'GC pseudocode']] : []),
   ]
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = listing.current
     const row = el.querySelector('.current')
     if (!row) { el.scrollTop = 0; return }
-    if (row.offsetTop < el.scrollTop || row.offsetTop + row.offsetHeight > el.scrollTop + el.clientHeight) {
-      el.scrollTop = Math.max(0, row.offsetTop - el.clientHeight * .4)
+    function revealCurrent() {
+      const top = row.offsetTop - el.scrollTop
+      if (top < 8 || top + row.offsetHeight > el.clientHeight - 8) {
+        el.scrollTop = Math.max(0, row.offsetTop - el.clientHeight * .4)
+      }
     }
+    revealCurrent()
+    const observer = new ResizeObserver(revealCurrent)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [index, mode, text])
   useEffect(() => {
     if (!copy) return
@@ -58,12 +80,13 @@ function Listing({ source, steps, step, index, seek, locale }) {
       {bytes ? instructions.map(s =>
         <button type="button" key={s.index} className={s.index === index ? 'current' : ''}
           aria-current={s.index === index ? 'step' : undefined} onClick={() => seek(s.index)}>
-          <span>{s.method}</span><b>{s.pc}</b><code>{s.op}</code>
+          <span>{s.method}</span><b>{s.pc}</b><code>
+            {s.index === index ? <Highlight text={s.op} term={s.op.split(' ')[1] ?? s.op}/> : s.op}
+          </code>
         </button>
       ) : <pre><code>{text.split('\n').map((line, i) =>
-        <span key={i} data-line={i + 1} className={i + 1 === (step.phase === 'gc' && !gc ? 12 : step.line) ? 'current' : ''}>
-          {line.split(/(\b(?:int|public|static|class|return|new|null|void|while|for|if|in)\b)/g)
-            .map((token, j) => j % 2 ? <b key={j}>{token}</b> : token)}{'\n'}
+        <span key={i} data-line={i + 1} className={i + 1 === currentLine ? 'current' : ''}>
+          <Highlight text={line} term={i + 1 === currentLine ? term : null} code/>{'\n'}
         </span>)}</code></pre>}
     </div>
   </div>
@@ -116,7 +139,7 @@ export default function JvmLab({ locale, paused }) {
         <div className="jvm-caption" aria-live="polite" aria-atomic="true">
           <div key={index} className="jvm-slide-text">
             <h2>{step.title}</h2>
-            <p>{step.text}</p>
+            <p><Highlight text={step.text} term={step.focus.caption}/></p>
           </div>
         </div>
         <Listing key={step.phase === 'gc' ? 'gc' : 'demo'} seek={setIndex} {...{ source, steps, step, index, locale }}/>

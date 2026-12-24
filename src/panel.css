@@ -1,5 +1,4 @@
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
-@keyframes turn { to { transform: rotate(360deg); } }
 
 html:has(dialog[open]) { overflow: hidden; }
 dialog { color: var(--ink); background: var(--paper); width: min(92%, 540px); max-width: none; max-height: 88dvh; border: 0; padding: 0; border-radius: 28px; box-shadow: 0 16px 68px #0002; overscroll-behavior: contain; }
@@ -34,35 +33,79 @@ dialog::backdrop { background: #10131c55; backdrop-filter: blur(5px); }
 .empty, .progress, .ready { display: flex; flex-direction: column; align-items: center; gap: 18px; color: var(--sub); text-align: center; font-size: 15px; padding: 28px 0; }
 .empty > svg { width: 32px; height: 32px; }
 .empty a { margin-top: 6px; }
-.progress p { font-size: 16px; color: var(--ink); }
-.spinner { animation: turn 1.4s linear infinite; color: var(--focus); }
+.progress .tool-art { width: 56px; height: 56px; margin: 0; }
+.progress p { font-size: 16px; font-variant-numeric: tabular-nums; text-wrap: balance; color: var(--ink); }
+.progress button { margin-top: 4px; }
 .ready { padding: 12px 0 0; gap: 14px; }
-.ready > svg { color: #17ac87; }
+.tool-success { color: #058265; }
+[data-theme=dark] .tool-success { color: #53dfb0; }
 .ready h3 { color: var(--ink); font-size: 20px; }
+.ready small { overflow-wrap: anywhere; }
 .ready .pill { margin-top: 10px; }
 .ready button, .result-actions button { min-height: 44px; }
 
 /* File selection and exports */
-.panel form, .result { display: grid; gap: 18px; }
+.panel form, .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .panel form > .primary { margin-top: 4px; }
-.drop { background: var(--soft); border: 1px dashed color-mix(in srgb, var(--sub) 62%, transparent); padding: 30px 12px; min-height: 180px; display: flex; flex-direction: column; gap: 4px; border-radius: 18px; }
-.drop svg { margin-bottom: 14px; }
-.drop:hover, .drag { background: color-mix(in srgb, var(--focus) 7%, var(--paper)); border-color: var(--focus); }
+.panel form > .primary:disabled { color: var(--sub); background: var(--soft); border: 1px solid var(--line); opacity: 1; }
+.drop {
+  --tint: color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: color-mix(in srgb, var(--accent) 4%, var(--paper)); border: 1px dashed var(--tint);
+  isolation: isolate; position: relative; padding: 26px 14px; min-height: 190px;
+  display: flex; flex-direction: column; gap: 4px; border-radius: 18px; font-weight: 500;
+}
+.drop::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
+  background: radial-gradient(var(--tint) 1px, transparent 1px) center / 15px 15px;
+  mask-image: radial-gradient(ellipse, transparent 38%, black 95%); opacity: .58;
+}
+.drop small { margin: 0; font-weight: 400; text-wrap: balance; }
+.drop-symbol {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; margin-bottom: 10px;
+  color: color-mix(in srgb, var(--accent) 74%, var(--ink)); background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 9%, transparent);
+  transition: transform .35s var(--ease), color .2s, background-color .2s;
+}
+@media (hover: hover) {
+  .drop:hover { background: color-mix(in srgb, var(--accent) 7%, var(--paper)); border-color: var(--accent); }
+  .drop:hover .drop-symbol { transform: translateY(-3px); }
+}
+.drop.drag { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
+.drop.drag .drop-symbol { color: white; background: var(--accent); transform: scale(1.1); }
 .drop * { pointer-events: none; }
 .file-row { display: flex; gap: 14px; padding: 20px 12px 20px 20px; align-items: center; background: var(--soft); border-radius: 16px; }
+.file-row > svg { color: var(--accent); }
 .file-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .file-row button:hover { background: var(--hover); }
-.url { display: grid; gap: 10px; }
+.url { display: grid; gap: 10px; font-weight: 500; }
+.url span { font-weight: 400; transition: background-color .22s; }
+.url span:focus-within { outline-color: color-mix(in srgb, var(--accent) 76%, var(--ink)); background: color-mix(in srgb, var(--accent) 6%, var(--paper)); }
+.url span:focus-within svg { color: var(--accent); }
 .language { display: flex; align-items: center; justify-content: space-between; }
 .language select { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; padding: 0 12px; min-width: 100px; height: 44px; cursor: pointer; }
-.panel .error { color: var(--error); }
+.panel .error {
+  display: flex; align-items: flex-start; gap: 9px; margin-top: -6px; padding: 12px 14px; border-radius: 14px;
+  color: var(--error); background: color-mix(in srgb, var(--error) 7%, var(--paper)); overflow-wrap: anywhere;
+}
+.error svg { margin-top: 3px; }
+.result h3 { display: flex; gap: 9px; align-items: flex-start; }
+.result h3 svg { margin-top: 2px; }
 .tabs { display: flex; gap: 6px; }
 .tabs button { min-height: 44px; padding: 0 18px; border-radius: 32px; font-size: 15px; color: var(--sub); }
 .tabs button[aria-pressed=true] { color: var(--ink); background: var(--soft); }
 .result textarea { width: 100%; height: clamp(170px, 34dvh, 360px); padding: 14px; border: 1px solid var(--line); background: var(--soft); border-radius: 14px; line-height: 1.8; resize: vertical; }
 .result-actions { display: flex; align-items: center; justify-content: end; gap: 10px; }
 .result-actions button:first-child { margin-right: auto; min-width: 44px; color: var(--sub); }
-.feedback { text-align: center; }
+
+@keyframes tool-tick { from { stroke-dashoffset: 24; } }
+@keyframes tool-drop { from { transform: translateY(-5px); opacity: .4; } }
+[data-motion=on] .progress .art-fx {
+  animation: var(--sequence) 1.6s cubic-bezier(.45, 0, .24, 1) var(--offset, 0s) infinite;
+}
+[data-motion=on] .panel :is(.error, .result, .ready, .file-row, .progress) { animation: pop .32s var(--ease); }
+[data-motion=on] .tool-success path { stroke-dasharray: 24; animation: tool-tick .4s .1s var(--ease) backwards; }
+[data-motion=on] .drag .drop-symbol svg { animation: tool-drop .35s var(--ease); }
 @media (max-width: 520px) {
   .panel { padding: 22px; }
   .panel-heading { gap: 8px; margin-bottom: 20px; }

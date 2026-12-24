@@ -92,66 +92,73 @@ function Tiers({ stage, zh }) {
   </div>
 }
 
-// Map values between consecutive snapshots. Recently popped slots no longer have a DOM node.
-function transfers(step, prev) {
-  const top = prev.frames?.at(-1)?.stack.at(-1)
-  switch (step.op.split(' ')[0]) {
-    case 'newarray': return [['array', 'top', '#1']]
-    case 'astore_1': return [['top', 'local', top]]
-    case 'aload_1': return [['local', 'top', '#1']]
-    case 'iload_0': return [['local', 'top', step.frames.at(-1).locals[0]]]
-    case 'invokestatic': return [['top', 'local', top]]
-    case 'ireturn': return [['top', 'top', top]]
-    case 'getstatic': return step.op.endsWith('.bias') ? [['bias', 'top', step.bias]] : []
-    case 'putstatic': return [['top', step.op.endsWith('.bias') ? 'bias' : 'saved', top]]
-    case 'iaload': return [['cell', 'top', step.heap]]
-    case 'iastore': return [['top', 'cell', step.heap]]
-    default: return []
+// Layout coordinates ignore the short entrance transforms.
+function memoryPorts(root) {
+  const ports = {}
+  for (const el of root.querySelectorAll('[data-port]')) {
+    let x = el.offsetLeft + el.offsetWidth / 2
+    let y = el.offsetTop + el.offsetHeight / 2
+    for (let parent = el.offsetParent; parent && parent !== root; parent = parent.offsetParent) {
+      x += parent.offsetLeft + parent.clientLeft
+      y += parent.offsetTop + parent.clientTop
+    }
+    ports[el.dataset.port] = [x, y]
   }
+  return ports
 }
 
 function useTransfer(step, prev, paused) {
   const panel = useRef(null)
   const previous = useRef(null)
   useLayoutEffect(() => {
+    if (paused) return
     const root = panel.current
-    const area = root.getBoundingClientRect()
-    const ports = {}
-    for (const el of root.querySelectorAll('[data-port]')) {
-      const rect = el.getBoundingClientRect()
-      ports[el.dataset.port] = [rect.x - area.x + rect.width / 2, rect.y - area.y + rect.height / 2]
+    const observer = new ResizeObserver(() => {
+      if (previous.current) previous.current.ports = memoryPorts(root)
+    })
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [paused])
+  useLayoutEffect(() => {
+    const root = panel.current
+    if (paused) {
+      previous.current = null
+      return
     }
+    const ports = memoryPorts(root)
     const last = previous.current
     previous.current = { step, ports }
-    if (paused || !last || last.step !== prev) return
-    const animations = []
-    for (const [from, to, value] of transfers(step, prev)) {
-      const start = last.ports[from] ?? ports[from]
-      const end = ports[to]
-      if (!start || !end) continue
-      const token = root.querySelector('.jvm-token')
-      token.textContent = value
-      const position = ([x,y]) => 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
-      const middle = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 24]
-      animations.push(token.animate([
-        { transform: position(start), opacity: 0 },
-        { transform: position(start), opacity: 1, offset: .12 },
-        { transform: position(middle), opacity: 1, offset: .48 },
-        { transform: position(end), opacity: 1, offset: .9 },
-        { transform: position(end), opacity: 0 },
-      ], { duration: 680, easing: 'ease-in-out' }))
-    }
-    return () => animations.forEach(animation => animation.cancel())
+    const { from, to, value } = step.focus
+    if (!from || !last || last.step !== prev) return
+    // A popped slot exists only in the previous frame. A new array only in this one.
+    const start = last.ports[from] ?? ports[from]
+    const end = ports[to]
+    if (!start || !end) return
+    const token = root.querySelector('.jvm-token')
+    token.textContent = value
+    const position = ([x,y]) => 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'
+    const middle = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 24]
+    const animation = token.animate([
+      { transform: position(start), opacity: 0 },
+      { transform: position(start), opacity: 1, offset: .12 },
+      { transform: position(middle), opacity: 1, offset: .48 },
+      { transform: position(end), opacity: 1, offset: .9 },
+      { transform: position(end), opacity: 0 },
+    ], { duration: 620, easing: 'ease-in-out' })
+    return () => animation.cancel()
   }, [step, prev, paused])
   return panel
 }
 
-function Values({ title, values, before = [], locals, active }) {
+function Values({ title, values, before = [], locals, active, focus }) {
+  const port = locals ? 'local' : 'top'
+  const highlight = focus.to === port || (locals && focus.from === port)
   return <div className="jvm-values">
     <span>{title}</span>
     {values.length ? values.map((value, i) =>
       <code key={i + ':' + value} data-ref={value === '#1'} data-changed={before[i] !== value}
-        data-port={active && i === values.length - 1 ? (locals ? 'local' : 'top') : undefined}>
+        data-port={active && i === values.length - 1 ? port : undefined}
+        data-focus={active && i === values.length - 1 && highlight || undefined}>
         {locals && <small>{i}</small>}{value}
       </code>) : <i>∅</i>}
   </div>
@@ -159,6 +166,9 @@ function Values({ title, values, before = [], locals, active }) {
 
 function Memory({ step, prev, zh, paused }) {
   const panel = useTransfer(step, prev, paused)
+  const { focus } = step
+  const beforeStack = prev?.frames?.at(-1)?.stack ?? []
+  const involved = port => focus.from === port || focus.to === port || undefined
   const hasRef = step.frames.some(f => f.locals.includes('#1') || f.stack.includes('#1'))
   return <div className="jvm-memory" ref={panel}>
     <code aria-hidden="true" className="jvm-token"/>
@@ -171,13 +181,15 @@ function Memory({ step, prev, zh, paused }) {
           const active = i === step.frames.length - 1
           return <section key={frame.name} className={'jvm-frame' + (active ? ' active' : '')}>
             <div><code>{frame.name}()</code><small>{active ? (zh ? '当前帧' : 'Active') : (zh ? '等待返回' : 'Suspended')}</small></div>
-            <Values locals active={active} title={zh ? '局部变量' : 'Locals'} values={frame.locals} before={before?.locals}/>
-            <Values active={active} title={zh ? '操作数栈' : 'Operands'} values={frame.stack} before={before?.stack}/>
+            <Values locals active={active} focus={focus} title={zh ? '局部变量' : 'Locals'} values={frame.locals} before={before?.locals}/>
+            <Values active={active} focus={focus} title={zh ? '操作数栈' : 'Operands'} values={frame.stack} before={before?.stack}/>
           </section>
         })}
         {step.frames.length === 1 && <div className="jvm-before">
           <span>{zh ? '执行前的操作数栈' : 'Operands before'}</span>
-          <code>{prev?.frames?.at(-1)?.stack.join('  ·  ') || '∅'}</code>
+          <code>{beforeStack.length ? beforeStack.map((value, i) =>
+            <span key={i}>{i > 0 && ' · '}{focus.from === 'top' && i === beforeStack.length - 1 ? <mark>{value}</mark> : value}</span>
+          ) : '∅'}</code>
           <small>{zh ? '从左向右读，栈顶在右' : 'Stack top on the right'}</small>
         </div>}
       </div>
@@ -186,14 +198,15 @@ function Memory({ step, prev, zh, paused }) {
       <h3><Box size={16}/>{zh ? '共享数据' : 'Shared data'}</h3>
       <section className="jvm-fields">
         <span>{zh ? 'Demo 静态字段' : 'Demo statics'}</span>
-        <div><code>bias</code><code data-port="bias" key={step.bias}>{step.bias}</code></div>
-        <div><code>saved</code><code data-port="saved" key={step.saved} data-ref={step.saved === '#1'}>{step.saved}</code></div>
+        <div><code>bias</code><code data-port="bias" data-focus={involved('bias')} key={step.bias}>{step.bias}</code></div>
+        <div><code>saved</code><code data-port="saved" data-focus={involved('saved')} key={step.saved} data-ref={step.saved === '#1'}>{step.saved}</code></div>
       </section>
       <section className={'jvm-heap' + (hasRef ? ' linked' : '') + (step.saved === '#1' ? ' kept' : '')}>
         <span>{zh ? '堆' : 'Heap'}</span>
         {step.heap === null ? <div className="jvm-void">{zh ? '尚未分配数组' : 'No array yet'}</div> :
           <div className="jvm-object">
-            <code data-port="array">#1 · int[1]</code><div><span>[0]</span><code data-port="cell" key={step.heap}>{step.heap}</code></div>
+            <code data-port="array" data-focus={involved('array')}>#1 · int[1]</code>
+            <div><span>[0]</span><code data-port="cell" data-focus={involved('cell')} key={step.heap}>{step.heap}</code></div>
           </div>}
       </section>
     </div>
@@ -226,11 +239,13 @@ function Reachability({ step, zh }) {
       {[['#1',293,60], ['A',293,154], ['B',495,154], ['C',293,234], ['D',495,234]].map(([id,x,y]) =>
         <g key={id} transform={'translate(' + x + ' ' + y + ')'} color={color(id)}>
           <circle r="32" stroke="currentColor" fill="currentColor" fillOpacity=".1" strokeWidth="1.8" strokeDasharray={removed.includes(id) ? '4 4' : undefined}/>
-          {frontier.includes(id) && <circle r="38" fill="none" stroke="currentColor" opacity=".45" className="jvm-frontier"/>}
+          {step.focus.nodes.includes(id) && <circle r="36" fill="none" stroke="var(--amber)" className="jvm-ring"/>}
           <text y="7" fill="currentColor" fontSize="22" opacity={removed.includes(id) ? .45 : 1}>{id}</text>
           {removed.includes(id) && <path d="M-22 22L22-22" stroke="currentColor" strokeWidth="2"/>}
         </g>)}
-      <text x="447" y="67" fontSize="21" fill={color('#1')}>int[] &#123; {step.value} &#125;</text>
+      <text x="447" y="67" fontSize="21" fill={color('#1')} textDecoration={removed.includes('#1') ? 'line-through' : undefined}>
+        int[] &#123; {step.value} &#125;
+      </text>
     </svg>
     <div className="jvm-sets">
       <span>{zh ? '待扫描' : 'Worklist'} <b>{frontier.join(' · ') || '∅'}</b></span>
@@ -250,12 +265,12 @@ export default function Scenes({ step, prev, locale, paused }) {
   const state = startup ? (zh ? ['编译','加载','验证','准备','解析'] : ['Compile','Load','Verify','Prepare','Resolve'])[step.stage]
     : gc ? (zh ? '教学模拟' : 'Simulation') : jit ? 'JIT' : step.method + ' @' + step.pc
   return <div className="jvm-screen">
-    <div className="jvm-display"><span><Cpu size={18}/>{name}</span><code>{state}</code></div>
+    <div className="jvm-display" key={step.phase}><span><Cpu size={18}/>{name}</span><code>{state}</code></div>
     {startup ? <Pipeline stage={step.stage} zh={zh}/> : jit ? <Tiers stage={step.stage} zh={zh}/> :
       gc ? <Reachability step={step} zh={zh}/> : <Memory step={step} prev={prev} zh={zh} paused={paused}/>}
     <div className="jvm-monitor">
       <Terminal size={17}/><code key={step.op}>{step.op}</code>
-      {step.output != null && <span>stdout <b>{step.output}</b></span>}
+      {step.output != null && <span>stdout <b data-focus={step.focus.to === 'output' || undefined}>{step.output}</b></span>}
     </div>
   </div>
 }

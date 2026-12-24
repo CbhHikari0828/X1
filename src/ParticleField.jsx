@@ -33,7 +33,7 @@ function createField(w, h, spacing) {
         size: 0.68 + 0.42 * random(),
         depth: random(),
         phase: random() * Math.PI * 2,
-        driftX: 0, driftY: 0, glow: 0,
+        driftX: 0, driftY: 0, pullX: 0, pullY: 0, glow: 0,
       })
     }
   }
@@ -65,12 +65,13 @@ function makeGlobe(canvas, ctx) {
       handX, handY, pressure, release, tintX, tintY, spread, yaw, pitch,
     } = motion.advance(dt, w, h, radius, scroll)
     const scale = Math.min(1.18, Math.max(0.8, radius / 510))
-    const reach = Math.min(285, radius * 0.46)
+    const reach = Math.min(316, radius * 0.53)
     const parallax = scroll * h * 0.16
     const spin = Math.sin(time * 0.39) * 0.22 + 0.78 * yaw + 0.1 * handX
     const tilt = Math.cos(time * 0.31) * 0.2 - 0.9 * pitch - 0.1 * handY
     const project = sphereView(spin, tilt, 0.1 * Math.sin(time * 0.29) + 0.16 * yaw)
     const light = time * 0.87 + 2.3 * pitch
+    const curvature = 0.16 - 0.1 * gather
     const turn = 0.52 * time + 1.8 * yaw + 1.32
     const cos = Math.cos(turn), sin = Math.sin(turn)
     ctx.clearRect(0, 0, w, h)
@@ -81,7 +82,7 @@ function makeGlobe(canvas, ctx) {
       const x = p.x + (4 + 7 * depth) * Math.sin(phase)
       const y = p.y + (4 + 7 * depth) * Math.cos(phase) + parallax * (0.6 + 0.8 * depth)
       if (x < -0.18 * radius || x > w + 0.18 * radius || y < -0.18 * radius || y > h + 0.18 * radius) continue
-      const lag = 0.85 - 0.78 * depth
+      const lag = 0.92 - 0.87 * depth
       const u = (x - centerX - lagX * lag) / radius
       const v = (y - centerY - lagY * lag - parallax * 1.5) / radius
       const r2 = u * u + v * v
@@ -103,8 +104,8 @@ function makeGlobe(canvas, ctx) {
       const falloff = Math.exp(-1.4 * r2)
       const push = (0.055 + 0.22 * spread + 0.17 * release) * falloff
         + 0.043 * wave * p.glow + spread * (depth - 0.5) * 0.105 * p.glow
-      const tiltAmount = (0.045 + 0.067 * depth) * falloff
-      const hand = (0.04 + 0.04 * pressure) * depth * falloff
+      const tiltAmount = (0.03 + 0.106 * depth) * falloff
+      const hand = (0.065 + 0.04 * pressure) * (depth - 0.16) * falloff
       const response = dt ? 1 - Math.exp(-dt * (6 + 9 * depth)) : 1
       p.driftX += (u * push + (view.x - u) * tiltAmount + handX * hand - p.driftX) * response
       p.driftY += (v * push + (view.y - v) * tiltAmount + handY * hand - p.driftY) * response
@@ -113,24 +114,31 @@ function makeGlobe(canvas, ctx) {
       const ax = px - focusX, ay = py - focusY
       const proximity = Math.max(0, 1 - (ax * ax + ay * ay) / (reach * reach))
       const attraction = gather * proximity ** 2
-      const pull = attraction * (0.5 + 0.16 * depth + 0.045 * pressure)
-      px -= ax * pull
-      py -= ay * pull
+      // The near layer settles first. Easing each offset separately lets
+      // the old cluster disperse in place during a quick turn.
+      const pull = attraction * (0.56 + 0.2 * depth + 0.035 * (pressure + wave))
+      const pullRate = response * (2 - response)
+      p.pullX += (ax * pull - p.pullX) * pullRate
+      p.pullY += (ay * pull - p.pullY) * pullRate
+      px -= p.pullX
+      py -= p.pullY
       const fade = clamp(Math.min(px, w - px, py, h - py) / (radius * 0.075))
       if (!fade) continue
 
       const band = (view.x - tintX) * cos + (view.y - tintY) * sin
       const hue = 0.43 + 0.47 * band + 0.21 * Math.sin(3.3 * (view.y * cos - view.x * sin) + light + 2 * view.z)
       const appear = smooth(clamp((time - 0.18 * Math.min(1, r) - 0.12 * depth) / 0.72))
-      const emphasis = p.glow + (1 - p.glow) * attraction * 0.46
-      const size = scale * p.size * (0.18 + emphasis * (0.77 + 0.34 * front + 0.09 * depth)) * appear
-      const length = size * (3.35 + 0.48 * spread * depth)
+      const emphasis = p.glow + (1 - p.glow) * attraction * 0.68
+      const size = scale * p.size * (0.18 + emphasis * (0.69 + 0.28 * front + 0.31 * depth)) * appear
+      const length = size * (2.92 + 0.86 * depth + 0.56 * spread * depth)
       const radial = (1 - attraction) / Math.max(0.28, r)
       const local = attraction / Math.max(42, Math.hypot(ax, ay))
-      const bend = (0.22 * view.z + 0.23 * (u * flowY - v * flowX)) * (1 - attraction)
+      // As motion settles, point back to the local surface even while the
+      // projected lighting continues to drift across it.
+      const bend = (curvature * normal.z + 0.15 * spread * view.z + 0.23 * (u * flowY - v * flowX)) * (1 - attraction)
       const dx = length * (u * radial + view.tx * bend + ax * local)
       const dy = length * (v * radial + view.ty * bend + ay * local)
-      ctx.globalAlpha = fade * appear * (0.42 + 0.56 * emphasis)
+      ctx.globalAlpha = fade * appear * (0.42 + 0.56 * emphasis) * (0.8 + 0.2 * depth)
       ctx.strokeStyle = colors[Math.round(255 * clamp(hue))]
       ctx.lineWidth = 0.26 + size * 2.53
       ctx.beginPath()

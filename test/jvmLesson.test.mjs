@@ -43,3 +43,46 @@ test('the illustrative collector traces only reachable objects and sweeps the un
     }
   }
 })
+
+test('JVM highlights point to the displayed text, expression and transferred values for every input', () => {
+  function valueAt(snapshot, port) {
+    const frame = snapshot.frames?.at(-1)
+    if (port === 'top') return frame.stack.at(-1)
+    if (port === 'local') return frame.locals.at(-1)
+    if (port === 'cell') return snapshot.heap
+    if (port === 'array') return snapshot.heap === null ? null : '#1'
+    return snapshot[port]
+  }
+  for (const locale of ['en', 'zh']) {
+    for (const retain of [false, true]) {
+      for (let input = -5; input <= 5; input++) {
+        const { source, steps } = createLesson({ locale, retain, input })
+        for (const [i, step] of steps.entries()) {
+          const { focus } = step
+          assert.ok(step.text.includes(focus.caption), step.op)
+          if (focus.source) {
+            const row = (step.algorithm ?? source).split('\n')[step.line - 1]
+            assert.ok(row.includes(focus.source), step.op)
+          }
+          if (focus.from) {
+            const origin = focus.from === 'array' ? step : steps[i - 1]
+            assert.equal(focus.value, valueAt(origin, focus.from), step.op)
+            assert.equal(focus.value, valueAt(step, focus.to), step.op)
+          }
+          if (step.frontier?.length) assert.deepEqual(focus.nodes, step.frontier)
+          if (step.removed?.length) assert.deepEqual(focus.nodes, step.removed)
+        }
+      }
+    }
+  }
+})
+
+test('highlights distinguish the index, argument and field even when their values coincide', () => {
+  const { steps } = createLesson({ input: 0 })
+  const firstIndex = steps.findIndex(s => s.op === 'iconst_0')
+  assert.equal(steps[firstIndex].focus.source, '[0]')
+  assert.equal(steps[firstIndex + 1].focus.source, 'add(0)')
+  const read = createLesson({ input: 2 }).steps.find(s => s.op === 'getstatic Demo.bias')
+  assert.deepEqual(read.frames.at(-1).stack, [2, 2])
+  assert.deepEqual(read.focus, { caption: 'Demo.bias', source: 'bias', from: 'bias', to: 'top', value: 2 })
+})

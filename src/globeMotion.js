@@ -3,7 +3,7 @@ export const homeY = 0.48
 
 // Exact underdamped spring step for a target held over dt seconds.
 // Retain velocity across turns. A damping ratio just below 1 gives a soft stop.
-function spring(initial) {
+export function spring(initial) {
   return {
     value: initial,
     velocity: 0,
@@ -53,9 +53,10 @@ export function createGlobeMotion() {
   }
 
   function advance(dt, width, height, radius, scroll) {
-    // A tight threshold catches slow drags. Once gathered, tolerate hand tremor.
     if (tracking && dt > 0) {
-      const tolerance = gather.value > 0.5 ? 4 : 1.25
+      // Tolerate hand tremor while resting, then restore the tight threshold
+      // as soon as a drag starts, even if the cluster is still dispersing.
+      const tolerance = stillTime > 0.38 ? 4 : 1.25
       if (Math.hypot((pointerX - restX) * width, (pointerY - restY) * height) > tolerance) {
         restX = pointerX
         restY = pointerY
@@ -63,7 +64,7 @@ export function createGlobeMotion() {
       }
       stillTime += dt
     }
-    const hold = tracking ? Math.max(0, Math.min(1, (stillTime - 0.16) / 0.12)) : 0
+    const hold = tracking ? Math.max(0, Math.min(1, (stillTime - 0.15) / 0.16)) : 0
     const pressure = grip.advance(pressed ? 1 : 0, dt, pressed ? 17 : 12, 0.95)
     const frequency = tracking ? 10.6 + pressure * 1.9 : 6.6
     const damping = tracking ? 0.765 : 0.87
@@ -73,8 +74,8 @@ export function createGlobeMotion() {
 
     // A second spring carries the rim through a turn. Bound the stretch
     // smoothly so even a full-width pointer jump keeps a single silhouette.
-    const rimFrequency = tracking ? 7.1 + pressure * 0.9 : 5.6
-    const rimDamping = tracking ? 0.79 : 0.84
+    const rimFrequency = tracking ? 6.7 + pressure * 0.9 : 5.6
+    const rimDamping = tracking ? 0.81 : 0.84
     const dx = (rimX.advance(targetX, dt, rimFrequency, rimDamping) - cx) * width
     const dy = (rimY.advance(targetY, dt, rimFrequency, rimDamping) - cy) * height
     const limit = 1 / Math.sqrt(1 + (dx * dx + dy * dy) / (radius * 0.175) ** 2)
@@ -98,8 +99,9 @@ export function createGlobeMotion() {
     const handY = focusY.velocity * height
     const handScale = Math.hypot(handX, handY, radius * 1.38)
     // Release a resting cluster where it formed before following the next flick.
-    const pull = gather.advance(hold * hold * (3 - 2 * hold), dt, hold ? 10.2 : 23, 0.96)
-    const followRate = 1 - Math.exp(-dt * 34 * (hold ? 1 : (1 - pull) ** 3))
+    const pull = gather.advance(hold * hold * (3 - 2 * hold), dt, hold ? 11.5 : 23, 0.96)
+    const free = hold ? 1 : Math.max(0, 1 - 3 * pull)
+    const followRate = 1 - Math.exp(-dt * 34 * free * free)
     anchorX += (fx - anchorX) * followRate
     anchorY += (fy - anchorY) * followRate
     // The slower envelope outlasts the fast one only during deceleration.
