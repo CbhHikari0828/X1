@@ -29,3 +29,18 @@ test('language changes preserve tool IDs and allow searches in either language',
     }
   }
 })
+
+test('search still finds each tool by its task after shortening the card copy', () => {
+  const tasks = {
+    word: ['word document', 'convert files', '文档转换'],
+    audio: ['transcribe media', '音频', '音视频转写'],
+    web: ['extract web text', 'web page', '网页采集'],
+    algorithms: ['visualization', '算法讲解'],
+  }
+  for (const tools of Object.values(toolsByLocale)) {
+    for (const [id, queries] of Object.entries(tasks)) {
+      const tool = tools.find(item => item.id === id)
+      for (const query of queries) assert.ok(tool.keywords.includes(query.replaceAll(' ', '')), query)
+    }
+  }
+})

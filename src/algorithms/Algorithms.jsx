@@ -141,7 +141,7 @@ function Walkthrough({ lesson, locale }) {
   </article>
 }
 
-function LoadedLesson({ lesson, locale, paused }) {
+function LoadedLesson({ lesson, locale, paused, presenting }) {
   const [content, setContent] = useState(null)
   const [attempt, retry] = useState(0)
   const t = labels[locale]
@@ -158,12 +158,12 @@ function LoadedLesson({ lesson, locale, paused }) {
   if (typeof content === 'string') {
     return <iframe className="algo-standalone" title={lesson.title[locale]} sandbox="allow-scripts" srcDoc={content}/>
   }
-  return <LessonContent lesson={content} locale={locale} paused={paused}/>
+  return <LessonContent lesson={content} locale={locale} paused={paused} presenting={presenting}/>
 }
 
-function LessonContent({ lesson, locale, paused }) {
+function LessonContent({ lesson, locale, paused, presenting }) {
   const { View } = lesson
-  if (View) return <View locale={locale} paused={paused}/>
+  if (View) return <View locale={locale} paused={paused} presenting={presenting}/>
   return <Walkthrough lesson={lesson} locale={locale}/>
 }
 

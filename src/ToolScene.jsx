@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import MotionCanvas from './MotionCanvas'
 import { spring } from './globeMotion'
 
@@ -158,10 +159,11 @@ const art = {
   algorithms: [tree, '#ff581b'],
 }
 
-function makeScene(canvas, ctx) {
+function makeScene(canvas, ctx, setMoving) {
   const card = canvas.closest('.card')
   const [render, accent] = art[canvas.dataset.tool]
-  let w, h, scale, halo, clock = 0
+  let w, h, scale, halo
+  let t = 3.8 // Start with separated pages, one clear waveform crest and a visible orbit.
   const pan = spring(0), pitch = spring(0), approach = spring(0)
   let tx = 0, ty = 0, target = 0
   function point(event) {
@@ -169,6 +171,7 @@ function makeScene(canvas, ctx) {
     const b = canvas.getBoundingClientRect()
     tx = (event.clientX - b.left) / b.width - 0.5
     ty = Math.min(0.5, (event.clientY - b.top) / b.height - 0.5)
+    if (!target) setMoving(true)
     target = 1
   }
   function leave() { tx = ty = target = 0 }
@@ -189,13 +192,15 @@ function makeScene(canvas, ctx) {
       halo.addColorStop(0.5, accent + '2b')
       halo.addColorStop(1, accent + '00')
     },
-    draw(time, dt) {
+    draw(_time, dt) {
       if (!w) return
       const x = pan.advance(tx, dt, 14, 0.9)
       const y = pitch.advance(ty, dt, 14, 0.9)
       const focus = approach.advance(target, dt, 11.5, 0.88)
-      clock += dt * (1 + focus * 0.45)
-      const t = clock + 0.5
+      // Let the illustration coast to a stop with the camera. Once settled
+      // MotionCanvas needs no animation frames until the next hover.
+      t += dt * 1.25 * Math.max(0, focus)
+      if (dt && !target && abs(focus) < 0.001 && abs(approach.velocity) < 0.02) setMoving(false)
       ctx.clearRect(0, 0, w, h)
       ctx.save()
       ctx.translate(w * 0.5, h * 0.5)
@@ -209,7 +214,7 @@ function makeScene(canvas, ctx) {
         ctx.fillRect(u - x * 14, v - y * 10, 1.2, 1.2)
       }
       ctx.translate(x * 20, y * 14)
-      const zoom = 1 + focus * 0.095 - 0.33 * Math.max(0, 1 - time) ** 3
+      const zoom = 1 + focus * 0.095
       ctx.scale(zoom, zoom)
       ctx.fillStyle = halo
       ctx.globalAlpha = 0.68 + 0.32 * focus
@@ -222,5 +227,7 @@ function makeScene(canvas, ctx) {
 }
 
 export default function ToolScene({ id, paused }) {
-  return <MotionCanvas className="tool-scene" create={makeScene} paused={paused} tool={id} />
+  const [moving, setMoving] = useState(false)
+  const create = useCallback((canvas, ctx) => makeScene(canvas, ctx, setMoving), [])
+  return <MotionCanvas className="tool-scene" create={create} paused={paused || !moving} tool={id} />
 }

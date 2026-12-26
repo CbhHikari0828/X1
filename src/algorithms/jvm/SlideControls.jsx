@@ -15,7 +15,7 @@ export default function SlideControls({ stage, index, total, onChange, locale })
       const previous = event.key === 'ArrowLeft' || event.key === 'PageUp'
       if (!previous && event.key !== 'ArrowRight' && event.key !== 'PageDown') return
       if (event.target.isContentEditable || event.target.closest('input, select, textarea, pre, dialog')) return
-      if (document.querySelector('dialog[open], header [aria-expanded=true]')) return
+      if (document.querySelector('dialog[open], header [aria-expanded=true], .jvm-settings-toggle[aria-expanded=true]')) return
       if (event.key.startsWith('Page') && event.target.closest('.jvm-lines, .jvm-guide')) return
       const { top, bottom } = surface.getBoundingClientRect()
       if (bottom < 100 || top > window.innerHeight - 100) return

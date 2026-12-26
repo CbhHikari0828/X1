@@ -4,7 +4,7 @@ import Algorithms from './Algorithms'
 import LabWave from './LabWave'
 import LessonArt from './LessonArt'
 import { labels } from './labels'
-import { findLessons, lessonHash, topics } from './registry'
+import { findLessons, lessonHash, lessons, topics } from './registry'
 import './lab.css'
 import './presentation.css'
 
@@ -61,7 +61,7 @@ function LessonPage({ lesson, locale, paused, back, title }) {
       </button>
       <h1 ref={title} tabIndex={-1} id="lab-title">{lesson.title[locale]}</h1>
     </div>
-    <Algorithms lesson={lesson} locale={locale} paused={paused}/>
+    <Algorithms lesson={lesson} locale={locale} paused={paused} presenting={presenting}/>
   </main>
 }
 
@@ -105,23 +105,23 @@ export default function Lab({ lesson, locale, name, paused, onSelect, onBack }) 
     <div className="lab-intro">
       <h1 ref={title} tabIndex={-1} id="lab-title">{name}</h1>
       <p>{t.intro}</p>
+      <div className="lab-filters">
+        <label className="searchbox">
+          <Search size={18} aria-hidden="true"/>
+          <input type="search" value={query} placeholder={t.search} aria-label={t.search}
+            onChange={event => filter(event.target.value, topic)}/>
+        </label>
+        {lessons.length > 8 && <label className="lab-topic">
+          <select value={topic} aria-label={t.filter} onChange={event => filter(query, event.target.value)}>
+            <option value="">{t.allTopics}</option>
+            {topics.map(item => <option key={item.en} value={item.en}>{item[locale]}</option>)}
+          </select>
+          <ChevronDown size={16} aria-hidden="true"/>
+        </label>}
+      </div>
       <LabWave paused={paused}/>
     </div>
-    <div className="lab-filters">
-      <h2 aria-live="polite">{t.count(matches.length)}</h2>
-      <label className="lab-topic">
-        <select value={topic} aria-label={t.filter} onChange={event => filter(query, event.target.value)}>
-          <option value="">{t.allTopics}</option>
-          {topics.map(item => <option key={item.en} value={item.en}>{item[locale]}</option>)}
-        </select>
-        <ChevronDown size={16} aria-hidden="true"/>
-      </label>
-      <div className="searchbox">
-        <Search size={18} aria-hidden="true"/>
-        <input type="search" value={query} placeholder={t.search} aria-label={t.search}
-          onChange={event => filter(event.target.value, topic)}/>
-      </div>
-    </div>
+    <h2 className="lab-count" aria-live="polite" aria-atomic="true">{t.count(matches.length)}</h2>
     <div className="experiment-list">
       {matches.slice(0, limit).map(item =>
         <a className="experiment-link" key={item.id} id={'experiment-' + item.id}

@@ -14,7 +14,7 @@
 .lab-back svg, .experiment-link h3 svg { transition: transform .42s var(--ease); }
 .lab-intro {
   position: relative;
-  padding-block: clamp(28px, 3vw, 48px) clamp(48px, 5vw, 84px);
+  padding-block: clamp(28px, 3vw, 48px) clamp(36px, 3.6vw, 58px);
 }
 #lab-title {
   margin: 0;
@@ -33,20 +33,28 @@
 .lab-wave {
   position: absolute;
   width: 52%;
-  top: 44%;
+  top: 48%;
   right: 0;
   transform: translateY(-50%);
   pointer-events: none;
 }
 .lab-filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding-block: 22px;
-  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  max-width: 48%;
 }
-.lab-filters h2 { margin-right: auto; font-size: clamp(21px, 1.65vw, 26px); font-weight: 500; }
-.lab-topic { position: relative; max-width: 30%; }
+.lab-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lab-topic { position: relative; max-width: 100%; }
 .lab-topic select {
   max-width: 100%;
   appearance: none;
@@ -63,8 +71,18 @@
 }
 .lab-topic select:hover { background: var(--soft); }
 .lab-topic svg { position: absolute; right: 15px; top: calc(50% - 8px); pointer-events: none; }
-.lab-filters .searchbox { border-radius: 46px; width: min(260px, 30%); }
-.lab-filters .searchbox input { padding-block: 0; height: 46px; font-size: 15px; }
+.lab-filters .searchbox {
+  flex: 1 1 228px;
+  min-width: 0;
+  max-width: clamp(260px, 21.15vw, 340px);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 46px;
+  cursor: text;
+  transition: border-color .2s;
+}
+.lab-filters .searchbox:hover { border-color: var(--sub); }
+.lab-filters .searchbox input { padding-block: 0; height: 44px; font-size: 15px; }
 .lab-filters .searchbox input::placeholder { color: var(--sub); }
 .experiment-list {
   display: grid;
@@ -131,26 +149,21 @@
 }
 @media (max-width: 760px) {
   .lab-index, .lab-detail { padding-block: 14px 56px; }
-  .lab-intro { padding-block: 20px 32px; }
+  .lab-intro { padding-block: 20px 24px; }
   #lab-title { font-size: clamp(38px, 8.6vw, 52px); }
   .lab-intro p { max-width: 68%; font-size: 15px; margin-top: 14px; }
   .lab-wave { width: 40%; top: 25%; }
-  .lab-filters { gap: 14px; flex-wrap: wrap; padding-block: 16px 20px; }
-  .lab-topic { max-width: 52%; }
-  .lab-topic select { font-size: 14px; height: 42px; }
-  .lab-filters .searchbox { order: -1; width: 100%; }
+  .lab-filters { max-width: 100%; margin-top: 20px; gap: 10px; }
+  .lab-topic select { font-size: 14px; }
+  .lab-filters .searchbox { max-width: none; }
   .lab-filters .searchbox input { font-size: 16px; }
   .lab-detail #lab-title { font-size: 36px; margin: 12px 0 22px; }
 }
 @media (max-width: 640px) {
   .experiment-list { grid-template-columns: minmax(0, 1fr); }
-  .lab-wave { top: -14%; width: 44%; }
+  .lab-wave { top: -22px; width: min(44%, 192px); }
   .lab-intro p { max-width: 100%; text-wrap: pretty; }
   .lab-detail { width: 94%; }
   .lab-detail :is(.lab-back, #lab-title) { margin-left: 2vw; }
   .experiment-link h3 { margin-block: 3px 6px; }
-}
-@media (max-width: 374px) {
-  .lab-filters h2 { font-size: 18px; }
-  .lab-topic select { font-size: 13px; padding-left: 12px; }
 }

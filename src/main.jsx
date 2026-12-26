@@ -115,8 +115,7 @@ function Header({ open }) {
           </button>)}
           <a href="#tools" onClick={() => setMenu('')}>{t.viewAll} <ArrowDown size={16} /></a>
         </div>
-        <button onClick={() => show('favorites')}>{t.favorites}</button>
-        <button onClick={() => show('guide')}>{t.guide}</button>
+        <button onClick={() => show('myTools')} aria-haspopup="dialog">{t.myTools}</button>
       </nav>
       <div className="header-actions">
         <button className="search-trigger" aria-label={t.search} onClick={() => show('search')}>
@@ -133,14 +132,13 @@ function Header({ open }) {
       </div>
       <nav id="mobile-links" className="popover mobile-nav" hidden={menu !== 'nav'} aria-label={t.mobileNav}>
         <a href="#tools" onClick={() => setMenu('')}>{t.all}</a>
-        <button onClick={() => show('favorites')}>{t.favorites}</button>
-        <button onClick={() => show('guide')}>{t.guide}</button>
+        <button onClick={() => show('myTools')} aria-haspopup="dialog">{t.myTools}</button>
       </nav>
     </div>
   </header>
 }
 
-function Hero({ open, paused, hidden }) {
+function Hero({ paused, hidden }) {
   const { t, locale } = useContext(Site)
   const parts = locale === 'en' ? t.headline.split(/(\s+)/) : [...t.headline]
   const [entering, setEntering] = useState(!paused)
@@ -152,20 +150,19 @@ function Hero({ open, paused, hidden }) {
           <span aria-hidden="true" key={index} style={{ '--order': index }}>{part}</span>)}
       </h1>
       <p>{t.tagline}</p>
-      <div className="hero-actions">
-        <a className="pill primary explore" href="#tools">{t.explore} <span className="arrow-window"><ArrowDown size={19}/></span></a>
-        <button className="pill secondary" onClick={() => open('recent')}
-          onAnimationEnd={event => { if (event.animationName === 'appear') setEntering(false) }}>
-          <History size={19}/>{t.recent}
-        </button>
-      </div>
+      <a className="pill primary explore" href="#tools"
+        onAnimationEnd={event => { if (event.animationName === 'appear') setEntering(false) }}>
+        {t.explore} <ArrowDown size={18} aria-hidden="true"/>
+      </a>
     </div>
   </section>
 }
 
 function Directory({ open, favorites, favorite, paused }) {
   const { tools, t } = useContext(Site)
-  const [list, setList] = usePreference('list', false)
+  const [preferList, setList] = usePreference('list', false)
+  const canSwitch = tools.length > 4
+  const list = canSwitch && preferList
   const directory = useRef(null)
   useLayoutEffect(() => {
     // A shared #tools URL can arrive before React has mounted the directory.
@@ -196,10 +193,10 @@ function Directory({ open, favorites, favorite, paused }) {
   return <section ref={directory} className="directory wrap" id="tools" aria-labelledby="tool-heading">
     <div className="section-title">
       <h2 id="tool-heading">{t.all}</h2>
-      <div className="switcher" role="group" aria-label={t.layout}>
+      {canSwitch && <div className="switcher" role="group" aria-label={t.layout}>
         <button aria-label={t.grid} aria-pressed={!list} onClick={() => changeLayout(false)}><LayoutGrid size={18}/></button>
         <button aria-label={t.list} aria-pressed={list} onClick={() => changeLayout(true)}><List size={20}/></button>
-      </div>
+      </div>}
     </div>
     <div className={'cards' + (list ? ' list' : '')}>
       {tools.map((tool, index) => {
@@ -223,7 +220,7 @@ function Directory({ open, favorites, favorite, paused }) {
   </section>
 }
 
-function ToolLinks({ page, ids, open, favorite, clear }) {
+function ToolLinks({ page, ids, open, remove }) {
   const { getTool, t, locale } = useContext(Site)
   const [query, setQuery] = useState('')
   const q = query.toLowerCase().trim().replaceAll(' ', '')
@@ -253,7 +250,7 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
           {page !== 'favorites' && <ArrowUpRight size={18}/>}
         </button>
         {page === 'favorites' && <button className="icon star" aria-label={t.removeFavorite(tool.name)} aria-pressed="true"
-          onClick={() => favorite(tool.id)}><Star size={19} fill="currentColor" /></button>}
+          onClick={() => remove(tool.id)}><Star size={19} fill="currentColor" /></button>}
       </div>)}
       {matches.map(lesson => {
         const Icon = lesson.icon ?? Code2
@@ -264,13 +261,36 @@ function ToolLinks({ page, ids, open, favorite, clear }) {
           </button>
         </div>
       })}
-      {page === 'recent' && <button className="clear" onClick={clear}>{t.clear}</button>}
+      {page === 'recent' && <button className="clear" onClick={() => remove()}>{t.clear}</button>}
     </div> : <div className="empty">
       {search ? <><Search />{t.noMatches}</> :
         page === 'recent' ? <><History />{t.noHistory}</> :
         <><Star />{t.noFavorites}</>}
       {!search && <a className="pill primary" href="#tools" onClick={() => open('')}>{t.browse} <ArrowRight size={17}/></a>}
     </div>}
+  </>
+}
+
+function MyTools({ open, favorites, favorite, recent, clear }) {
+  const { t } = useContext(Site)
+  const [view, setView] = useState(favorites.length || !recent.length ? 'favorites' : 'recent')
+  const activeButton = useRef(null)
+
+  // Both actions remove the focused control from the dialog.
+  function remove(id) {
+    activeButton.current.focus({ preventScroll: true })
+    if (view === 'favorites') favorite(id)
+    else clear()
+  }
+
+  return <>
+    <div className="collection-switch" role="group" aria-label={t.myTools}>
+      {['favorites', 'recent'].map(id =>
+        <button key={id} ref={view === id ? activeButton : null}
+          aria-pressed={view === id} onClick={() => setView(id)}>{t[id]}</button>
+      )}
+    </div>
+    <ToolLinks page={view} ids={view === 'favorites' ? favorites : recent} open={open} remove={remove}/>
   </>
 }
 
@@ -293,17 +313,17 @@ function Panel({ page, open, favorites, favorite, recent, clear }) {
         <h2 id="panel-title">{tool?.name ?? t[page]}</h2>
         <button className="icon close" aria-label={t.close} onClick={() => open('')}><X /></button>
       </div>
-      {tool ? <ToolPanel tool={tool} locale={locale} /> : page === 'guide'
-        ? <div className="guide">
-          {tools.map(item => <section key={item.id}>
-            <h3><button onClick={() => open(item.id)}>{item.name} <ArrowUpRight size={17}/></button></h3>
-            <p>{item.guide}</p>
-          </section>)}
-          <p>{t.privacy}</p>
-          <small>{t.fontCredit}</small>
-        </div>
-        : <ToolLinks page={page} open={open} favorite={favorite} clear={clear}
-          ids={page === 'favorites' ? favorites : page === 'recent' ? recent : tools.map(t => t.id)} />}
+      {tool && <ToolPanel tool={tool} locale={locale} />}
+      {page === 'guide' && <div className="guide">
+        {tools.map(item => <section key={item.id}>
+          <h3><button onClick={() => open(item.id)}>{item.name} <ArrowUpRight size={17}/></button></h3>
+          <p>{item.guide}</p>
+        </section>)}
+        <p>{t.privacy}</p>
+        <small>{t.fontCredit}</small>
+      </div>}
+      {page === 'myTools' && <MyTools {...{ open, favorites, favorite, recent, clear }}/>}
+      {page === 'search' && <ToolLinks page={page} open={open} ids={tools.map(tool => tool.id)}/>}
     </div>
   </dialog>
 }
@@ -377,11 +397,12 @@ function App() {
       {lab ? <Lab name={getTool('algorithms').name} lesson={lesson} locale={locale} paused={paused || !!panel}
         onSelect={item => changeView('page', () => open('algorithms', item))} onBack={backFromLab}/> :
         <main>
-          <Hero open={open} paused={paused} hidden={!!panel} />
+          <Hero paused={paused} hidden={!!panel} />
           <Directory open={open} favorites={favorites} favorite={favorite} paused={paused || !!panel} />
         </main>}
       <footer className="wrap">
         <span>© {new Date().getFullYear()} NewFac</span>
+        <button onClick={() => open('guide')} aria-haspopup="dialog">{t.guide}</button>
         <a href="#top" onClick={lab ? event => { event.preventDefault(); window.scrollTo(0, 0) } : undefined}>
           {t.top} <ArrowUp size={16}/>
         </a>

@@ -45,6 +45,7 @@ function makeGlobe(canvas, ctx) {
   const motion = createGlobeMotion()
   const normal = {}, view = {}
   let w, h, radius, points
+  let ambient = 1.45
   let pointer, pointerDirty = false
 
   function resize(width, height) {
@@ -67,20 +68,26 @@ function makeGlobe(canvas, ctx) {
     const scale = Math.min(1.18, Math.max(0.8, radius / 510))
     const reach = Math.min(316, radius * 0.53)
     const parallax = scroll * h * 0.16
-    const spin = Math.sin(time * 0.39) * 0.22 + 0.78 * yaw + 0.1 * handX
-    const tilt = Math.cos(time * 0.31) * 0.2 - 0.9 * pitch - 0.1 * handY
-    const project = sphereView(spin, tilt, 0.1 * Math.sin(time * 0.29) + 0.16 * yaw)
-    const light = time * 0.87 + 2.3 * pitch
+    // Slow the background drift without delaying input, gathering or the
+    // initial reveal. Integrating the rate keeps the phase continuous.
+    const activity = smooth(clamp(1.8 * (spread + release)))
+    ambient += dt * (0.32 + 0.68 * activity)
+    const amplitude = 0.45 + 0.55 * activity
+    const spin = Math.sin(ambient * 0.39) * 0.22 * amplitude + 0.78 * yaw + 0.1 * handX
+    const tilt = Math.cos(ambient * 0.31) * 0.2 * amplitude - 0.9 * pitch - 0.1 * handY
+    const project = sphereView(spin, tilt, 0.1 * Math.sin(ambient * 0.29) * amplitude + 0.16 * yaw)
+    const light = ambient * 0.87 + 2.3 * pitch
     const curvature = 0.16 - 0.1 * gather
-    const turn = 0.52 * time + 1.8 * yaw + 1.32
+    const turn = 0.52 * ambient + 1.8 * yaw + 1.32
     const cos = Math.cos(turn), sin = Math.sin(turn)
     ctx.clearRect(0, 0, w, h)
 
     for (const p of points) {
-      const phase = p.phase + time * 0.44
+      const phase = p.phase + ambient * 0.44
       const depth = p.depth
-      const x = p.x + (4 + 7 * depth) * Math.sin(phase)
-      const y = p.y + (4 + 7 * depth) * Math.cos(phase) + parallax * (0.6 + 0.8 * depth)
+      const drift = (4 + 7 * depth) * amplitude
+      const x = p.x + drift * Math.sin(phase)
+      const y = p.y + drift * Math.cos(phase) + parallax * (0.6 + 0.8 * depth)
       if (x < -0.18 * radius || x > w + 0.18 * radius || y < -0.18 * radius || y > h + 0.18 * radius) continue
       const lag = 0.92 - 0.87 * depth
       const u = (x - centerX - lagX * lag) / radius
@@ -100,7 +107,7 @@ function makeGlobe(canvas, ctx) {
 
       // Displace particles locally. The outward pulse survives a change in
       // direction and travels farther than the tangential motion of the hand.
-      const wave = Math.sin(time * 1.8 - 6.5 * r + 0.8 * view.y + p.phase * 0.35)
+      const wave = amplitude * Math.sin(ambient * 1.8 - 6.5 * r + 0.8 * view.y + p.phase * 0.35)
       const falloff = Math.exp(-1.4 * r2)
       const push = (0.055 + 0.22 * spread + 0.17 * release) * falloff
         + 0.043 * wave * p.glow + spread * (depth - 0.5) * 0.105 * p.glow
